@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Where the Skydial server runs. Empty = same site as this page. e.g. https://radio.lmnop.games -->
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
-<meta name="app-version" content="1.12.0" data-date="2026-11-28">
+<meta name="app-version" content="1.12.1" data-date="2026-11-28">
 <title>Skydial</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -64,7 +64,8 @@ label.next{border-radius:8px;outline:2px solid var(--coral);outline-offset:4px;b
 /* Listen, floating in the corner while you're connected and the real button is scrolled out of sight (on a phone it sits
    below the station list) */
 #fabListen{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;border-radius:999px;min-width:0;padding:0 22px;min-height:52px;font-size:17px;box-shadow:0 6px 22px rgba(0,0,0,.5)}
-#fabListen.next{animation:nextGlow 1.6s ease-out infinite,none}
+#fabListen.next{animation:nextGlow 1.6s ease-out infinite}
+body.fabOn{padding-bottom:calc(88px + env(safe-area-inset-bottom))}   /* room to scroll anything out from under it */
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{min-height:44px;padding:0 16px;border:0;background:transparent;color:var(--mute);font-size:16px;font-weight:600;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--teal);color:#06201d}
@@ -1444,7 +1445,7 @@ function syncNext() {
   const live = !!snd && $('what').textContent.startsWith('Live');
   const next = checking || retryTimer ? null : !snd && selected ? 'connect' : live && !listening ? 'power' : live && listening && +$('vol').value === 0 ? 'volBox' : null;
   for (const id of ['connect', 'power', 'volBox']) $(id).classList.toggle('next', id === next);
-  const fab = !live || powerSeen; $('fabListen').hidden = fab; $('fabListen').classList.toggle('next', !fab && next === 'power'); }
+  const fab = !live || powerSeen; $('fabListen').hidden = fab; document.body.classList.toggle('fabOn', !fab); $('fabListen').classList.toggle('next', !fab && next === 'power'); }
 function syncBusy() {
   syncLanding(); syncNext();
   const tog = (id, on) => $(id).classList.toggle('busy', !!on);
