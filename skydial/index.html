@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Where the Skydial server runs. Empty = same site as this page. e.g. https://radio.lmnop.games -->
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
-<meta name="app-version" content="1.11.2" data-date="2026-11-28">
+<meta name="app-version" content="1.12.0" data-date="2026-11-28">
 <title>Skydial</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -61,6 +61,10 @@ body.landing #stage,body.landing #controls,body.landing .onlive,body:not(.landin
 @keyframes nextGlow{0%{box-shadow:0 0 0 0 rgba(255,122,89,.65)}70%{box-shadow:0 0 0 12px rgba(255,122,89,0)}100%{box-shadow:0 0 0 0 rgba(255,122,89,0)}}
 label.next{border-radius:8px;outline:2px solid var(--coral);outline-offset:4px;box-shadow:none;animation:none}
 @media (prefers-reduced-motion:reduce){.next{animation:none;outline:2px solid var(--coral);outline-offset:3px}}
+/* Listen, floating in the corner while you're connected and the real button is scrolled out of sight (on a phone it sits
+   below the station list) */
+#fabListen{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;border-radius:999px;min-width:0;padding:0 22px;min-height:52px;font-size:17px;box-shadow:0 6px 22px rgba(0,0,0,.5)}
+#fabListen.next{animation:nextGlow 1.6s ease-out infinite,none}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{min-height:44px;padding:0 16px;border:0;background:transparent;color:var(--mute);font-size:16px;font-weight:600;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--teal);color:#06201d}
@@ -331,7 +335,7 @@ function setTune(hz, fromLive) {
   const [lo, hi] = shown(), span = hi - lo, x = (st.tune - lo) / span;
   uni.uTune.value = x; uni.uLo.value = st.pb[0] / span; uni.uHi.value = st.pb[1] / span;
   mark.position.x = -W / 2 + W * x; mark.visible = x >= 0 && x <= 1;
-  if (!fromLive) kiwiTune(); gDirty = true; clearTimeout(listTimer); listTimer = setTimeout(renderList, 150);
+  if (!fromLive) kiwiTune(); gDirty = true; clearTimeout(listTimer); listTimer = setTimeout(renderList, 150);   // rows that don't cover the new frequency drop out; the rest keep their places
   if (sigOn) { clearTimeout(sigTimer); sigTimer = setTimeout(() => { renderSignals(true); revealOn(); }, 120); }
 }
 const nfmt = hz => fmt(hz).split('.')[0];
@@ -432,7 +436,10 @@ $('vol').oninput = () => gain && (gain.gain.value = volume());
 let listening = false;
 function setListening(on) { listening = on; resetIdle();
   if (!on && hunt) stopHunt('Stopped looking for a voice: it needs Listen on to hear them.');
-  $('power').textContent = on ? '■ Stop' : '▶ Listen'; $('power').classList.toggle('on', on); $('power').setAttribute('aria-pressed', on); }
+  for (const id of ['power', 'fabListen']) { $(id).textContent = on ? '■ Stop' : '▶ Listen'; $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', on); } }
+let powerSeen = true;   // is the real Listen button on screen?
+new IntersectionObserver(es => { for (const e of es) powerSeen = e.isIntersecting; }).observe($('power'));
+$('fabListen').onclick = () => $('power').click();
 $('power').onclick = async () => {
   audioBusy++;
   try { ensureAudio(); const on = !listening;
@@ -900,11 +907,11 @@ function relayMsg() {
 let resetTimer = null;
 function shutRelay(why, mins) { const was = relayShut; relayShut = why; relayReset = mins ? Date.now() + mins * 60e3 : Math.ceil(Date.now() / 86400e3) * 86400e3;
   clearTimeout(resetTimer); resetTimer = setTimeout(checkRelay, relayReset - Date.now() + 30e3);   // reopen promptly after midnight UTC
-  if (was !== why) { gDirty = true; renderList(true); if (selected) select(selected, false, true); } }
+  if (was !== why) { gDirty = true; relist(); renderList(true); if (selected) select(selected, false, true); } }
 async function checkRelay() {
   if (location.protocol !== 'https:' || dirMode !== 'server') return;
   try { const r = await (await fetch(API + '/api/relay', { cache: 'no-store', signal: AbortSignal.timeout(8000) })).json();
-    if (r.open) { if (relayShut) { relayShut = null; gDirty = true; renderList(true); if (selected) select(selected, false, true); } return; }
+    if (r.open) { if (relayShut) { relayShut = null; gDirty = true; relist(); renderList(true); if (selected) select(selected, false, true); } return; }
     const first = !relayShut; shutRelay(r.why, r.resetsInMin);
     if (first && !snd && !checking) status(relayMsg(), true);
   } catch {} }
@@ -941,13 +948,27 @@ function ranked() {
   if (relayShut) list.sort((a, b) => relayBlocked(a) - relayBlocked(b));   // stable: keeps the chosen order within each group
   return list.filter(r => !noApp(r));   // receivers whose owners don't allow apps aren't offered at all
 }
-let listTimer = null, nearTimer = null;
+let listTimer = null;
+// The list keeps its order while you look at it: slot counts and signal reports change all the time, and re-sorting on
+// each change (or as the globe turns, when sorted by nearness) moved rows out from under your finger. It's sorted afresh
+// only when you ask for something different: change the sort or the filter, or turn the globe yourself.
+let order = null, resort = true;   // origins in the order shown; true: sort afresh next time
+const relist = () => { resort = true; };
+function stableList() {
+  const fresh = ranked();
+  if (resort || !order) { resort = false; order = fresh.map(r => r.origin); return fresh; }
+  const at = new Map(order.map((o, i) => [o, i])), byO = new Map(RX.map(r => [r.origin, r]));
+  // rows already shown stay where they are (even if they just filled up), as long as they still cover the frequency
+  const keep = order.map(o => byO.get(o)).filter(r => r && !r.offline && covers(r) && !noApp(r));
+  const list = keep.concat(fresh.filter(r => !at.has(r.origin)));
+  order = list.map(r => r.origin); return list;
+}
 let rxHtml = '', rxPress = false;
 $('rxList').addEventListener('pointerdown', () => { rxPress = true; });
 for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => setTimeout(() => { rxPress = false; }, 50));
 function renderList(force) {
   if (rxPress && !force) return;   // don't swap the list out from under a finger
-  const list = ranked().slice(0, 12), near = $('sort').value === 'near';
+  const list = stableList().slice(0, 12), near = $('sort').value === 'near';
   const html = list.length ? list.map((r, i) => `<li><button data-i="${i}" class="${r === selected ? 'sel' : ''}">
     <span class="nm">${esc(r.name)}</span><span class="lc">${esc(r.loc || r.antenna || r.id)}</span>
     <span class="sl">${ownLimit(r) ? '<b>web page only</b>' : relayBlocked(r) ? '<b>relay used up</b>' : `<b>${free(r)}/${r.max}</b> free`}<br>${near ? (isFinite(r._km) ? Math.round(r._km).toLocaleString() + ' km' : 'no GPS') : r.snr != null ? 'SNR ' + r.snr + ' dB' : ''}</span></button></li>`).join('')
@@ -963,8 +984,8 @@ function select(r, fly, quiet) {
     `${(r.lo / 1e6).toFixed(1)}–${(r.hi / 1e6).toFixed(1)} MHz`].filter(Boolean).join(' · ');
   if (fly && usable(r)) flyTo(r.lat, r.lon);
 }
-$('freeOnly').onchange = () => { gDirty = true; renderList(); };
-$('sort').onchange = renderList;
+$('freeOnly').onchange = () => { gDirty = true; relist(); renderList(); };
+$('sort').onchange = () => { relist(); renderList(); };
 
 /* ---------- globe ---------- */
 let gR = null, gScene, gCam, gCtl, gPts, gSel, gDirty = true, flight = null;
@@ -1026,7 +1047,7 @@ function initGlobe() {
     if (Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 6) setSpin(false); });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(ev, e => downs.delete(e.pointerId));
   $('gSpin').onclick = () => { setSpin(!gCtl.autoRotate); spinWanted = gCtl.autoRotate; try { localStorage.setItem('wr.spin', spinWanted ? '1' : '0'); } catch {} };
-  gCtl.addEventListener('change', () => { if ($('sort').value === 'near' && !nearTimer) nearTimer = setTimeout(() => { nearTimer = null; renderList(); }, 500); });   // throttled: the globe turns every frame
+  gCtl.addEventListener('end', () => { if ($('sort').value === 'near') { relist(); renderList(); } });   // after you turn the globe, not as it spins by itself   // throttled: the globe turns every frame
   gScene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), new THREE.ShaderMaterial({
     vertexShader: `varying vec3 vN,vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
     fragmentShader: `varying vec3 vN,vV;void main(){float f=1.-max(dot(vN,vV),0.);float l=max(dot(vN,normalize(vec3(.4,.6,.7))),0.);
@@ -1422,7 +1443,8 @@ function syncLanding() {
 function syncNext() {
   const live = !!snd && $('what').textContent.startsWith('Live');
   const next = checking || retryTimer ? null : !snd && selected ? 'connect' : live && !listening ? 'power' : live && listening && +$('vol').value === 0 ? 'volBox' : null;
-  for (const id of ['connect', 'power', 'volBox']) $(id).classList.toggle('next', id === next); }
+  for (const id of ['connect', 'power', 'volBox']) $(id).classList.toggle('next', id === next);
+  const fab = !live || powerSeen; $('fabListen').hidden = fab; $('fabListen').classList.toggle('next', !fab && next === 'power'); }
 function syncBusy() {
   syncLanding(); syncNext();
   const tog = (id, on) => $(id).classList.toggle('busy', !!on);
@@ -1456,5 +1478,6 @@ renderer.setAnimationLoop(() => {
 });
 }
 </script>
+<button class="btn main" id="fabListen" hidden aria-pressed="false">▶ Listen</button>
 </body>
 </html>
