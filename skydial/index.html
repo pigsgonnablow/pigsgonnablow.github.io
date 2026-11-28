@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Where the Skydial server runs. Empty = same site as this page. e.g. https://radio.lmnop.games -->
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
-<meta name="app-version" content="1.12.2" data-date="2026-11-28">
+<meta name="app-version" content="1.13.0" data-date="2026-11-28">
 <title>Skydial</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -300,6 +300,17 @@ function stepFocus() { if (focusTo === null) return; const d = (focusTo - contro
 // noise lift a whole row for an instant; on some receivers nearly half the rows. Drawn as is, each becomes a wall across
 // the terrain and the trace jumps. The median drops those flashes but keeps anything that lasts, and the signal
 // detector still reads the raw rows. Measured on a noisy receiver: rows jumping >6 dB 48/120 -> 8/116.
+// Heights follow each band's own noise floor. On a noisy band (80 m by day) the noise sits 30-40 dB above a quiet one's,
+// and a fixed scale drew it as a wall with the signals lost in it. The bottom of the scale sits 10 dB under the noise
+// (the quietest quarter of the band), eased over about a second so it doesn't pump. 3 steps per dB as before, so the
+// signal detector, which only measures against the noise floor, reads the same.
+let lvl = null;   // dBm at height 0
+const lvlHist = new Uint32Array(256);
+function levelBase(d) {
+  lvlHist.fill(0); for (let i = 0; i < d.length; i++) lvlHist[d[i]]++;
+  let k = 0, acc = 0; const q = d.length / 4; while (k < 255 && (acc += lvlHist[k]) < q) k++;
+  const target = Math.max(-135, Math.min(-40, k - 255 - 10));
+  lvl = lvl === null ? target : lvl + (target - lvl) * .08; return lvl; }
 const recent = []; const shown5 = new Uint8Array(BINS);
 function calmRow(row) {
   recent.push(row); if (recent.length > 5) recent.shift();
@@ -345,7 +356,7 @@ function setTune(hz, fromLive) {
   if (sigOn) { clearTimeout(sigTimer); sigTimer = setTimeout(() => { renderSignals(true); revealOn(); }, 120); }
 }
 const nfmt = hz => fmt(hz).split('.')[0];
-function setSpan(lo, hi, label) { if (lo !== st.lo || hi !== st.hi) recent.length = 0;   // rows from another slice don't mix in
+function setSpan(lo, hi, label) { if (lo !== st.lo || hi !== st.hi) { recent.length = 0; lvl = null; }   // another slice: its own rows and noise level
   st.lo = lo; st.hi = hi; $('spanLbl').textContent = `${nfmt(lo)} – ${nfmt(hi)} kHz · ${label}`; setTune(st.tune, true); updatePins(); }
 
 // A tap: one pointer, down and up in the same place. A pinch or two-finger drag is never a tap, even if one finger stays still.
@@ -360,9 +371,16 @@ tapper(canvas)(e => {
   const r = canvas.getBoundingClientRect(), ray = new THREE.Raycaster();
   ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
   const hit = ray.intersectObject(plane)[0];
-  const [lo, hi] = shown();
-  if (hit) setTune(lo + hit.uv.x * (hi - lo));
+  const [lo, hi] = shown(); if (!hit) return;
+  const hz = lo + hit.uv.x * (hi - lo), s = snapTo(hz, lo, hi);
+  if (s && snd) tuneToSignal(s); else setTune(hz);
 });
+// A tap on or beside a station the detector has found tunes to the station itself (its centre and mode), as picking
+// it from the list does: a broadcaster at 9 590 kHz, not 9 588.39 wherever the finger landed.
+function snapTo(hz, lo, hi) { let best = null, bd = Infinity; const now = Date.now();
+  for (const s of found.values()) { if (s.f < lo || s.f > hi || now - s.seen > 120e3) continue;
+    const d = Math.abs(s.f - hz); if (d <= Math.max(1500, (s.width || 0) / 2 + 500) && d < bd) { bd = d; best = s; } }
+  return best; }
 document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => setTune(st.tune + b.dataset.step * 1000));
 $('freq').addEventListener('change', () => { const v = parseFloat($('freq').value.trim().replace(',', '.'));   // many keyboards type a decimal comma
   if (v > 0) setTune(v * 1000); $('freq').value = (st.tune / 1000).toFixed(2); });   // the box always ends up showing what's tuned
@@ -1206,7 +1224,7 @@ let lastAct = Date.now(); const IDLE_RECONNECT_MS = 10 * 60e3;
 for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { lastAct = Date.now(); }, { capture: true, passive: true });
 function resetIdle() { clearTimeout(idle); if (listening || !snd) return;
   idle = setTimeout(() => { disconnect('Disconnected after 30 minutes with Listen off, to free the receiver slot for others.'); }, 30 * 60e3); }
-function kiwiClose() { wfWait = false; clearTimeout(tuneTimer); tuneTimer = null; if (scan) unScan(); if (hunt) { hunt = null; probe = null; $('voiceBtn').textContent = 'Find a voice'; } detReset(); recent.length = 0; flushAudio();
+function kiwiClose() { wfWait = false; clearTimeout(tuneTimer); tuneTimer = null; if (scan) unScan(); if (hunt) { hunt = null; probe = null; $('voiceBtn').textContent = 'Find a voice'; } detReset(); recent.length = 0; lvl = null; flushAudio();
   for (const w of [snd, wf]) try { w && w.close(); } catch {} snd = wf = null; clearInterval(keep); clearTimeout(idle);
   $('connectHost').textContent = 'Connect'; connectBtn(); scanIdle(); rxTop = 32e6;
   if (snd === null && $('what').textContent.startsWith('Live')) { $('what').textContent = 'Not connected'; setSpan(st.lo, st.hi, 'not connected'); } }
@@ -1421,7 +1439,8 @@ function kiwiOpen(origin, viaRelay, from, retry = 0) {
         if (++F.rows === 60) wfTries = 0;   // flowing again: a later drop gets fresh retries
         const d = wfRow(new Uint8Array(e.data, 16), new DataView(e.data).getUint32(8, true) >>> 16); if (!d) return;
         const r = new Uint8Array(BINS);
-        for (let i = 0; i < BINS; i++) { const dbm = d[Math.floor(i * d.length / BINS)] - 255; r[i] = Math.max(0, Math.min(255, (dbm + 125) / 85 * 255)); }
+        const base = levelBase(d);
+        for (let i = 0; i < BINS; i++) { const dbm = d[Math.floor(i * d.length / BINS)] - 255; r[i] = Math.max(0, Math.min(255, (dbm - base) / 85 * 255)); }
         pushRow(r); } };
   }
   openWf();
