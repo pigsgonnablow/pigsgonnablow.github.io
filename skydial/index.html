@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Where the Skydial server runs. Empty = same site as this page. e.g. https://radio.lmnop.games -->
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
-<meta name="app-version" content="1.13.3" data-date="2026-11-28">
+<meta name="app-version" content="1.13.4" data-date="2026-11-29">
 <title>Skydial</title>
 <meta name="description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c151d'/%3E%3Cpath d='M6 46 L18 46 L22 30 L26 46 L32 46 L36 14 L40 46 L46 46 L50 34 L54 46 L58 46' fill='none' stroke='%232fb8a8' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='14' r='4' fill='%23ff7a59'/%3E%3C/svg%3E">
@@ -341,7 +341,7 @@ function calmRow(row) {
   if (flashBase === null) flashBase = m;
   const lift = m - flashBase;
   if (lift > 18 && ++flashRun <= 8) { for (let i = 0; i < row.length; i++) calmOut[i] = Math.max(0, row[i] - lift); return calmOut; }
-  if (lift > 18) flashBase = m; else flashRun = 0;
+  if (lift > 18 || lift < -18) flashBase = m; else flashRun = 0;   // a lasting rise, or the noise dropping back: that's the new normal at once
   flashBase += (m - flashBase) * .05; return row; }
 function pushRow(raw) {
   if (scan) return detAdd(raw);   // scanning: the detector reads every band, the terrain stays still until it's done
@@ -406,7 +406,7 @@ tapper(canvas)(e => {
   const hit = ray.intersectObject(plane)[0];
   const [lo, hi] = shown(); if (!hit) return;
   const hz = lo + hit.uv.x * (hi - lo), s = snapTo(hz, lo, hi);
-  if (s && snd) tuneToSignal(s); else setTune(hz);
+  if (s && snd) tuneToSignal(s); else setTune(hz);   // (tuning ends a scan, as any tuning does)
 });
 // A tap on or beside a station the detector has found tunes to the station itself (its centre and mode), as picking
 // it from the list does: a broadcaster at 9 590 kHz, not 9 588.39 wherever the finger landed.
@@ -597,8 +597,21 @@ function speechScore(chunks, rate) {
 }
 // SSB dial estimates are good to about ±250 Hz (one waterfall column is ~230 Hz). Operators often sit on round
 // numbers, so an estimate that close to a whole kHz (or 150 Hz from a half) is most likely that.
+// Data signals: a round kHz or half kHz when close, else the nearest 100 Hz.
 function snapDial(hz) { const k = Math.round(hz / 1000) * 1000, h = Math.round(hz / 500) * 500;
   return Math.abs(hz - k) <= 250 ? k : Math.abs(hz - h) <= 150 ? h : Math.round(hz / 100) * 100; }
+// Voices: hams nearly always sit on a whole kHz, though nothing makes them, and a voice's edge measured from the
+// spectrum is only good to a few hundred Hz. Tuned slightly off, SSB sounds squeaky or muffled, so voices go to the
+// nearest whole kHz (±.1 is there for the odd one that isn't).
+const voiceDial = hz => Math.round(hz / 1000) * 1000;
+// A weak voice found by listening at a spot on the 1.5 kHz search grid: of the whole kHz on either side, the one whose
+// passband (300-2700 Hz above the dial for USB, below for LSB) holds more of its energy over the last rows.
+function wholeKhz(d, usb) {
+  if (d % 1000 === 0 || !det.rows.length || !(det.hi > det.lo)) return voiceDial(d);
+  const rows = det.rows.slice(-30), n = rows[0].length, bin = hz => Math.round((hz - det.lo) / (det.hi - det.lo) * n);
+  const energy = c => { const a = Math.max(0, bin(usb ? c + 300 : c - 2700)), b = Math.min(n - 1, bin(usb ? c + 2700 : c - 300)); let t = 0;
+    for (const r of rows) for (let i = a; i <= b; i++) t += r[i]; return b >= a ? t / ((b - a + 1) * rows.length) : -1; };
+  const lo = Math.floor(d / 1000) * 1000, hi = lo + 1000; return energy(lo) >= energy(hi) ? lo : hi; }
 function classify(f, width, steady, loHz, hiHz, carrier) {
   const ts = TIME.find(t => Math.abs(f - t) < 2500);
   if (ts && width >= 600) return { type: 'Time signal', mode: 'am', tune: ts };
@@ -614,9 +627,9 @@ function classify(f, width, steady, loHz, hiHz, carrier) {
   if (width >= 1200 && !inVoice(f)) return bandsAt(f).some(b => b[3] === 'ham') ? { type: 'Data or digital', mode: 'usb', tune: snapDial(loHz - 250) }
     : { type: 'Utility (voice or data)', mode: 'usb', tune: snapDial(loHz - 250) };   // in a ham band's data end, or a utility station
   if (width >= 1200 && width < 4000 && steady && det.rows.length >= 40) return { type: 'Data or digital', mode: ssbMode(f), tune: snapDial(ssbMode(f) === 'usb' ? loHz - 250 : hiHz + 250) };
-  if (width >= 4000) return { type: 'Several voices', mode: ssbMode(f), tune: snapDial(ssbMode(f) === 'usb' ? loHz - 250 : hiHz + 250) };
+  if (width >= 4000) return { type: 'Several voices', mode: ssbMode(f), tune: voiceDial(ssbMode(f) === 'usb' ? loHz - 250 : hiHz + 250) };
   if (width >= 1200) { const usb = ssbMode(f) === 'usb';
-    return { type: 'Voice (SSB)', mode: usb ? 'usb' : 'lsb', tune: snapDial(usb ? loHz - 250 : hiHz + 250) }; }
+    return { type: 'Voice (SSB)', mode: usb ? 'usb' : 'lsb', tune: voiceDial(usb ? loHz - 250 : hiHz + 250) }; }
   return { type: steady ? 'Carrier or beacon' : 'Morse or data', mode: 'cw', tune: Math.round((f - 500) / 10) * 10 };
 }
 function detFinalize() {
@@ -693,7 +706,7 @@ function detFinalize() {
           let on = 0; const ia = Math.max(s0, cl(binOf(a + .15 * SLOT))), iz = Math.min(e0, cl(binOf(z - .15 * SLOT)));
           if (iz >= ia) for (const r of R) { let sum = 0; for (let i = ia; i <= iz; i++) sum += r[i]; if (sum / (iz - ia + 1) >= ON) on++; }
           const data = on / n > .85 && n >= 40;
-          put({ type: data ? 'Data or digital' : 'Voice (SSB)', mode: c.mode, tune: snapDial(usb ? a - 250 : z + 250) }, (a + z) / 2, SLOT, t); made++; }
+          put({ type: data ? 'Data or digital' : 'Voice (SSB)', mode: c.mode, tune: (data ? snapDial : voiceDial)(usb ? a - 250 : z + 250) }, (a + z) / 2, SLOT, t); made++; }
         if (made) continue;
       }
       put(c, f, width, top);
@@ -849,6 +862,7 @@ async function findVoice() {
     status(`Trying weaker signals: ${fmtK(p.d)} kHz (${i + 1} of ${spots.length})…`);
     const r = await listenAt(me, s); if (hunt !== me || !r) return;
     if (r.voice) {   // add it to the list so it can be found again
+      p.d = wholeKhz(p.d, p.usb); s.tune = p.d; huntTuning = true; setTune(p.d); huntTuning = false;   // onto the round kHz it's most likely on (and tell the receiver)
       const f = p.usb ? p.d + 1500 : p.d - 1500;
       found.set(++sigKey, { key: sigKey, f, width: 2400, snr: Math.round(p.m / 3), band: bandsAt(f).map(x => x[2]).join(' · '), group: null, seen: Date.now(),
         type: 'Voice (SSB)', mode: s.mode, tune: p.d, heardAt: Date.now() });
