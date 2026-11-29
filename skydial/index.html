@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Where the Skydial server runs. Empty = same site as this page. e.g. https://radio.lmnop.games -->
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
-<meta name="app-version" content="1.13.4" data-date="2026-11-29">
+<meta name="app-version" content="1.13.5" data-date="2026-11-29">
 <title>Skydial</title>
 <meta name="description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c151d'/%3E%3Cpath d='M6 46 L18 46 L22 30 L26 46 L32 46 L36 14 L40 46 L46 46 L50 34 L54 46 L58 46' fill='none' stroke='%232fb8a8' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='14' r='4' fill='%23ff7a59'/%3E%3C/svg%3E">
@@ -598,6 +598,11 @@ function speechScore(chunks, rate) {
 // SSB dial estimates are good to about ±250 Hz (one waterfall column is ~230 Hz). Operators often sit on round
 // numbers, so an estimate that close to a whole kHz (or 150 Hz from a half) is most likely that.
 // Data signals: a round kHz or half kHz when close, else the nearest 100 Hz.
+// One entry per place to tune: two estimates of the same voice can round to the same whole kHz. Keeps the strongest
+// of each, in the order given.
+function distinct(list) { const best = new Map();
+  for (const s of list) { const k = s.mode + ':' + s.tune, b = best.get(k); if (!b || s.snr > b.snr) best.set(k, s); }
+  return list.filter(s => best.get(s.mode + ':' + s.tune) === s); }
 function snapDial(hz) { const k = Math.round(hz / 1000) * 1000, h = Math.round(hz / 500) * 500;
   return Math.abs(hz - k) <= 250 ? k : Math.abs(hz - h) <= 150 ? h : Math.round(hz / 100) * 100; }
 // Voices: hams nearly always sit on a whole kHz, though nothing makes them, and a voice's edge measured from the
@@ -752,7 +757,7 @@ for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => setT
 function renderSignals(force) {
   if (!sigOn || ((sigPress || sigHover) && !force)) return;   // don't reorder the list under a finger or the pointer
   const now = Date.now(); for (const [k, s] of found) if (now - s.seen > 15 * 60e3) found.delete(k);
-  const strong = [...found.values()].filter(s => s.snr >= +$('sigMin').value), kindCount = new Map();
+  const strong = distinct([...found.values()].filter(s => s.snr >= +$('sigMin').value)), kindCount = new Map();
   for (const s of strong) kindCount.set(kindOf(s), (kindCount.get(kindOf(s)) || 0) + 1);
   const chips = `<button class="all" data-kind="all" aria-pressed="${allKinds()}">All<small>${strong.length}</small></button>` +
     KINDS.map(([k, label]) => `<button data-kind="${k}" aria-pressed="${showKinds.has(k)}" title="${allKinds() ? `Show only ${label.toLowerCase()}` : showKinds.has(k) ? `Hide ${label.toLowerCase()}` : `Also show ${label.toLowerCase()}`}">${label}<small>${kindCount.get(k) || 0}</small></button>`).join('');
@@ -836,9 +841,10 @@ async function findVoice() {
   if (!snd) return status('Connect to a receiver first.', true);
   if (scan) endScan();
   const now = Date.now(), min = +$('sigMin').value;
-  const cands = [...found.values()].filter(s => kindOf(s) === 'voice' && s.snr >= min && !(s.quietAt && now - s.quietAt < 90e3) && !(s.heardAt && now - s.heardAt < 90e3)   // press again: the next one
+  const cands0 = [...found.values()].filter(s => kindOf(s) === 'voice' && s.snr >= min && !(s.quietAt && now - s.quietAt < 90e3) && !(s.heardAt && now - s.heardAt < 90e3)   // press again: the next one
       && ((s.tune > st.lo && s.tune < st.hi) || now - s.seen < 120e3))   // on screen, or seen in the last 2 minutes (a scan): not stale entries from another band
-    .sort((a, b) => (b.snr - (now - b.seen) / 12e3) - (a.snr - (now - a.seen) / 12e3)).slice(0, 12);
+    .sort((a, b) => (b.snr - (now - b.seen) / 12e3) - (a.snr - (now - a.seen) / 12e3));
+  const cands = distinct(cands0).slice(0, 12);   // two estimates of one voice round to the same dial: listen there once
   if (!cands.length && !sweepSpots([]).length) return status(found.size ? 'No voice signals to try here. Tune to a ham band (20 m in the day, 40 or 80 m in the evening), or press Scan all bands, then try again.'
     : 'Nothing found yet. Tune to a ham band or press Scan all bands, then Find a voice.', true);
   if (!listening) $('power').click();
