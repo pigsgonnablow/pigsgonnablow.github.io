@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Where the Skydial server runs. Empty = same site as this page. e.g. https://radio.lmnop.games -->
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
-<meta name="app-version" content="1.13.2" data-date="2026-11-28">
+<meta name="app-version" content="1.13.3" data-date="2026-11-28">
 <title>Skydial</title>
 <meta name="description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c151d'/%3E%3Cpath d='M6 46 L18 46 L22 30 L26 46 L32 46 L36 14 L40 46 L46 46 L50 34 L54 46 L58 46' fill='none' stroke='%232fb8a8' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='14' r='4' fill='%23ff7a59'/%3E%3C/svg%3E">
@@ -74,13 +74,21 @@ label.next{border-radius:8px;outline:2px solid var(--coral);outline-offset:4px;b
 @media (prefers-reduced-motion:reduce){.next{animation:none;outline:2px solid var(--coral);outline-offset:3px}}
 /* Listen, floating in the corner while you're connected and the real button is scrolled out of sight (on a phone it sits
    below the station list) */
-#fabListen{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;border-radius:999px;min-width:0;padding:0 22px;min-height:52px;font-size:17px;box-shadow:0 6px 22px rgba(0,0,0,.5)}
-#fabListen.next{animation:nextGlow 1.6s ease-out infinite}
-body.fabOn{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+/* While you're connected and the real controls are scrolled out of sight (on a phone they sit below the station list),
+   Listen and tuning float at the bottom of the screen */
+#miniBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;display:flex;gap:6px;align-items:center;
+  padding:6px;border-radius:16px;background:#0f1c27f2;border:1px solid var(--line);box-shadow:0 8px 26px rgba(0,0,0,.55);max-width:calc(100vw - 12px)}
+#miniBar[hidden]{display:none}
+#miniBar .btn{min-height:46px;padding:0 10px;min-width:0;font-size:15px}
+#miniBar #fabListen{padding:0 14px;white-space:nowrap}
+#miniBar #fabListen.next{animation:nextGlow 1.6s ease-out infinite}
+#miniFreq{width:6.2em;min-height:46px;box-sizing:border-box;text-align:center;font:600 16px "Chakra Petch",sans-serif;background:#0b151d;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 4px}
+@media(max-width:380px){#miniBar{gap:4px;padding:5px}#miniBar .btn{padding:0 7px;font-size:14px}#miniBar #fabListen{padding:0 10px}#miniFreq{width:5.6em;font-size:15px}}
+body.fabOn{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:39;width:max-content;max-width:min(560px,calc(100vw - 32px));
   padding:12px 16px;border-radius:12px;background:#15283a;border:1px solid var(--line);color:var(--ink);font-size:15px;line-height:1.4;box-shadow:0 8px 26px rgba(0,0,0,.5);cursor:pointer}
 #toast.err{border-color:var(--coral)}
-body.fabOn #toast{bottom:calc(84px + env(safe-area-inset-bottom))}   /* room to scroll anything out from under it */
+body.fabOn #toast{bottom:calc(76px + env(safe-area-inset-bottom))}   /* room to scroll anything out from under it */
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{min-height:44px;padding:0 16px;border:0;background:transparent;color:var(--mute);font-size:16px;font-weight:600;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--teal);color:#06201d}
@@ -373,7 +381,7 @@ function setTune(hz, fromLive) {
   if (hunt && !huntTuning && !fromLive) stopHunt();
   st.tune = Math.max(10000, Math.min(rxTop - 10000, Math.round(hz / 10) * 10));   // 30 MHz, or 32 on receivers that go that far
   $('dial').innerHTML = fmt(st.tune) + '<small>kHz</small>';
-  if (document.activeElement !== $('freq')) $('freq').value = (st.tune / 1000).toFixed(2);
+  for (const id of ['freq', 'miniFreq']) if (document.activeElement !== $(id)) $(id).value = (st.tune / 1000).toFixed(2);
   const [lo, hi] = shown(), span = hi - lo, x = (st.tune - lo) / span;
   uni.uTune.value = x; uni.uLo.value = st.pb[0] / span; uni.uHi.value = st.pb[1] / span;
   mark.position.x = -W / 2 + W * x; mark.visible = x >= 0 && x <= 1;
@@ -407,8 +415,8 @@ function snapTo(hz, lo, hi) { let best = null, bd = Infinity; const now = Date.n
     const d = Math.abs(s.f - hz); if (d <= Math.max(1500, (s.width || 0) / 2 + 500) && d < bd) { bd = d; best = s; } }
   return best; }
 document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => setTune(st.tune + b.dataset.step * 1000));
-$('freq').addEventListener('change', () => { const v = parseFloat($('freq').value.trim().replace(',', '.'));   // many keyboards type a decimal comma
-  if (v > 0) setTune(v * 1000); $('freq').value = (st.tune / 1000).toFixed(2); });   // the box always ends up showing what's tuned
+for (const id of ['freq', 'miniFreq']) $(id).addEventListener('change', () => { const v = parseFloat($(id).value.trim().replace(',', '.'));   // many keyboards type a decimal comma
+  if (v > 0) setTune(v * 1000); $(id).value = (st.tune / 1000).toFixed(2); });   // the box always ends up showing what's tuned
 addEventListener('keydown', e => { if (e.target.matches('input:not([type=checkbox]):not([type=radio]),select,textarea')) return;
   if (e.altKey || e.ctrlKey || e.metaKey || document.body.classList.contains('landing')) return;   // browser shortcuts, and no dial on the landing view
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setTune(st.tune + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1000 : 100)); } });
@@ -486,8 +494,8 @@ let listening = false;
 function setListening(on) { listening = on; resetIdle();
   if (!on && hunt) stopHunt('Stopped looking for a voice: it needs Listen on to hear them.');
   for (const id of ['power', 'fabListen']) { $(id).textContent = on ? '■ Stop' : '▶ Listen'; $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', on); } }
-let powerSeen = true;   // is the real Listen button on screen?
-new IntersectionObserver(es => { for (const e of es) powerSeen = e.isIntersecting; }).observe($('power'));
+let powerSeen = true;   // are the real controls (Listen, tuning) on screen?
+new IntersectionObserver(es => { for (const e of es) powerSeen = e.isIntersecting; }, { threshold: .6 }).observe($('controls'));
 $('fabListen').onclick = () => $('power').click();
 $('power').onclick = async () => {
   audioBusy++;
@@ -1514,7 +1522,7 @@ function syncNext() {
   const live = !!snd && $('what').textContent.startsWith('Live');
   const next = checking || retryTimer ? null : !snd && selected ? 'connect' : live && !listening ? 'power' : live && listening && +$('vol').value === 0 ? 'volBox' : null;
   for (const id of ['connect', 'power', 'volBox']) $(id).classList.toggle('next', id === next);
-  const fab = !live || powerSeen; $('fabListen').hidden = fab; document.body.classList.toggle('fabOn', !fab); $('fabListen').classList.toggle('next', !fab && next === 'power'); }
+  const fab = !live || powerSeen; $('miniBar').hidden = fab; document.body.classList.toggle('fabOn', !fab); $('fabListen').classList.toggle('next', !fab && next === 'power'); }
 function syncBusy() {
   syncLanding(); syncNext();
   const tog = (id, on) => $(id).classList.toggle('busy', !!on);
@@ -1548,7 +1556,12 @@ renderer.setAnimationLoop(() => {
 });
 }
 </script>
-<button class="btn main" id="fabListen" hidden aria-pressed="false">▶ Listen</button>
+<div id="miniBar" hidden role="group" aria-label="Listen and tune">
+  <button class="btn main" id="fabListen" aria-pressed="false">▶ Listen</button>
+  <button class="btn" data-step="-1" aria-label="Down 1 kHz">−1k</button><button class="btn" data-step="-0.1" aria-label="Down 0.1 kHz">−.1</button>
+  <input id="miniFreq" inputmode="decimal" size="8" aria-label="Frequency in kHz">
+  <button class="btn" data-step="0.1" aria-label="Up 0.1 kHz">+.1</button><button class="btn" data-step="1" aria-label="Up 1 kHz">+1k</button>
+</div>
 <div id="toast" hidden aria-hidden="true"></div>
 </body>
 </html>
