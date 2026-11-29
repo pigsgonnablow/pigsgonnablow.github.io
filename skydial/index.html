@@ -5,8 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Where the Skydial server runs. Empty = same site as this page. e.g. https://radio.lmnop.games -->
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
-<meta name="app-version" content="1.13.1" data-date="2026-11-28">
+<meta name="app-version" content="1.13.2" data-date="2026-11-28">
 <title>Skydial</title>
+<meta name="description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c151d'/%3E%3Cpath d='M6 46 L18 46 L22 30 L26 46 L32 46 L36 14 L40 46 L46 46 L50 34 L54 46 L58 46' fill='none' stroke='%232fb8a8' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='14' r='4' fill='%23ff7a59'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Skydial">
+<meta property="og:title" content="Skydial: live shortwave radio from around the world">
+<meta property="og:description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
+<meta property="og:url" content="https://lmnop.games/skydial/">
+<meta property="og:image" content="https://lmnop.games/skydial/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Skydial's 3D waterfall: a shortwave broadcast band as glowing ridges">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
@@ -297,15 +308,17 @@ function stepFocus() { if (focusTo === null) return; const d = (focusTo - contro
   controls.target.x += d; camera.position.x += d; if (Math.abs(focusTo - controls.target.x) < .002) focusTo = null; }
 
 // Heights follow each band's own noise floor. On a noisy band (80 m by day) the noise sits 30-40 dB above a quiet one's,
-// and a fixed scale drew it as a wall with the signals lost in it. The bottom of the scale sits 10 dB under the noise
-// (the quietest quarter of the band), eased over about a second so it doesn't pump. 3 steps per dB as before, so the
+// and a fixed scale drew it as a wall with the signals lost in it. The bottom of the scale sits 22 dB under the noise
+// (the quietest quarter of the band), where the old fixed scale put a typical quiet band: the noise stays visible as a
+// moving texture (that's what makes the waterfall look like it's falling; at 10 dB it was flat and looked dead), and a
+// loud band looks like a quiet one instead of a wall. Eased over about a second so it doesn't pump. 3 steps per dB as before, so the
 // signal detector, which only measures against the noise floor, reads the same.
 let lvl = null;   // dBm at height 0
 const lvlHist = new Uint32Array(256);
 function levelBase(d) {
   lvlHist.fill(0); for (let i = 0; i < d.length; i++) lvlHist[d[i]]++;
   let k = 0, acc = 0; const q = d.length / 4; while (k < 255 && (acc += lvlHist[k]) < q) k++;
-  const target = Math.max(-135, Math.min(-40, k - 255 - 10));
+  const target = Math.max(-135, Math.min(-40, k - 255 - 22));
   lvl = lvl === null ? target : lvl + (target - lvl) * .08; return lvl; }
 // Static crashes and electrical noise lift the whole band for an instant (on one receiver nearly half the rows); drawn
 // as is, each became a wall across the terrain and the trace jumped. Only those rows are corrected: when a row's middle
