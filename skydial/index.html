@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Where the Skydial server runs. Empty = same site as this page. e.g. https://radio.lmnop.games -->
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
-<meta name="app-version" content="1.13.0" data-date="2026-11-28">
+<meta name="app-version" content="1.13.1" data-date="2026-11-28">
 <title>Skydial</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -296,10 +296,6 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function stepFocus() { if (focusTo === null) return; const d = (focusTo - controls.target.x) * (calm() ? 1 : .12);
   controls.target.x += d; camera.position.x += d; if (Math.abs(focusTo - controls.target.x) < .002) focusTo = null; }
 
-// What's drawn is each bin's middle value over the last 5 rows (about a quarter second). Static crashes and electrical
-// noise lift a whole row for an instant; on some receivers nearly half the rows. Drawn as is, each becomes a wall across
-// the terrain and the trace jumps. The median drops those flashes but keeps anything that lasts, and the signal
-// detector still reads the raw rows. Measured on a noisy receiver: rows jumping >6 dB 48/120 -> 8/116.
 // Heights follow each band's own noise floor. On a noisy band (80 m by day) the noise sits 30-40 dB above a quiet one's,
 // and a fixed scale drew it as a wall with the signals lost in it. The bottom of the scale sits 10 dB under the noise
 // (the quietest quarter of the band), eased over about a second so it doesn't pump. 3 steps per dB as before, so the
@@ -311,13 +307,21 @@ function levelBase(d) {
   let k = 0, acc = 0; const q = d.length / 4; while (k < 255 && (acc += lvlHist[k]) < q) k++;
   const target = Math.max(-135, Math.min(-40, k - 255 - 10));
   lvl = lvl === null ? target : lvl + (target - lvl) * .08; return lvl; }
-const recent = []; const shown5 = new Uint8Array(BINS);
+// Static crashes and electrical noise lift the whole band for an instant (on one receiver nearly half the rows); drawn
+// as is, each became a wall across the terrain and the trace jumped. Only those rows are corrected: when a row's middle
+// level jumps more than 6 dB over the recent normal, the row is lowered by the jump, so the noise sits where it was and
+// strong signals keep their height. Every other row is drawn exactly as received, so the waterfall still visibly flows
+// (an earlier 5-row median smeared the noise into streaks along the flow, and the movement couldn't be seen). A lift
+// that lasts (over ~0.5 s) is a real change in the band and is accepted. The signal detector still reads raw rows.
+let flashBase = null, flashRun = 0; const calmOut = new Uint8Array(BINS), calmHist = new Uint32Array(256);
 function calmRow(row) {
-  recent.push(row); if (recent.length > 5) recent.shift();
-  const n = recent.length; if (n < 3) return row;
-  const w = new Uint8Array(n), out = shown5;
-  for (let i = 0; i < BINS; i++) { for (let j = 0; j < n; j++) w[j] = recent[j][i]; w.sort(); out[i] = w[n >> 1]; }
-  return out; }
+  calmHist.fill(0); for (let i = 0; i < row.length; i++) calmHist[row[i]]++;
+  let m = 0, acc = 0; while (m < 255 && (acc += calmHist[m]) < row.length / 2) m++;
+  if (flashBase === null) flashBase = m;
+  const lift = m - flashBase;
+  if (lift > 18 && ++flashRun <= 8) { for (let i = 0; i < row.length; i++) calmOut[i] = Math.max(0, row[i] - lift); return calmOut; }
+  if (lift > 18) flashBase = m; else flashRun = 0;
+  flashBase += (m - flashBase) * .05; return row; }
 function pushRow(raw) {
   if (scan) return detAdd(raw);   // scanning: the detector reads every band, the terrain stays still until it's done
   const row = calmRow(raw);
@@ -335,10 +339,18 @@ function viewSize() {
 function resize() { const [w, h] = viewSize(); if (w < 2 || h < 2) return;
   canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
-  const hf = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
-  const dist = Math.max(9.5, (W / 2 + .4) / Math.tan(hf / 2) + 1.5);
+  const dist = fitDist();
   controls.maxDistance = Math.max(14, dist * 1.3);
   camera.position.sub(controls.target).setLength(dist).add(controls.target); }
+// The closest the camera can sit with the whole terrain (and its tallest peaks) still in frame, from where it looks now.
+// A fixed minimum used to keep it far back, so on a wide screen the terrain filled only the middle of the view.
+const fitPts = []; for (const x of [-W / 2, W / 2]) for (const y of [0, H * 1.15]) for (const z of [-D / 2, D / 2]) fitPts.push(new THREE.Vector3(x, y, z));
+function fitDist() {
+  const dir = camera.position.clone().sub(controls.target).normalize(), p = new THREE.Vector3();
+  const fits = d => { camera.position.copy(controls.target).addScaledVector(dir, d); camera.updateMatrixWorld();
+    return fitPts.every(v => { p.copy(v).project(camera); return Math.abs(p.x) <= .94 && p.y <= .88 && p.y >= -.92 && p.z < 1; }); };
+  let lo = 4, hi = 40; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (fits(m)) hi = m; else lo = m; }
+  return hi; }
 const ro = new ResizeObserver(resize); ro.observe(stage); addEventListener('resize', resize);
 
 /* ---------- tuning + readout ---------- */
@@ -356,7 +368,7 @@ function setTune(hz, fromLive) {
   if (sigOn) { clearTimeout(sigTimer); sigTimer = setTimeout(() => { renderSignals(true); revealOn(); }, 120); }
 }
 const nfmt = hz => fmt(hz).split('.')[0];
-function setSpan(lo, hi, label) { if (lo !== st.lo || hi !== st.hi) { recent.length = 0; lvl = null; }   // another slice: its own rows and noise level
+function setSpan(lo, hi, label) { if (lo !== st.lo || hi !== st.hi) { flashBase = null; flashRun = 0; lvl = null; }   // another slice: its own rows and noise level
   st.lo = lo; st.hi = hi; $('spanLbl').textContent = `${nfmt(lo)} – ${nfmt(hi)} kHz · ${label}`; setTune(st.tune, true); updatePins(); }
 
 // A tap: one pointer, down and up in the same place. A pinch or two-finger drag is never a tap, even if one finger stays still.
@@ -1224,7 +1236,7 @@ let lastAct = Date.now(); const IDLE_RECONNECT_MS = 10 * 60e3;
 for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { lastAct = Date.now(); }, { capture: true, passive: true });
 function resetIdle() { clearTimeout(idle); if (listening || !snd) return;
   idle = setTimeout(() => { disconnect('Disconnected after 30 minutes with Listen off, to free the receiver slot for others.'); }, 30 * 60e3); }
-function kiwiClose() { wfWait = false; clearTimeout(tuneTimer); tuneTimer = null; if (scan) unScan(); if (hunt) { hunt = null; probe = null; $('voiceBtn').textContent = 'Find a voice'; } detReset(); recent.length = 0; lvl = null; flushAudio();
+function kiwiClose() { wfWait = false; clearTimeout(tuneTimer); tuneTimer = null; if (scan) unScan(); if (hunt) { hunt = null; probe = null; $('voiceBtn').textContent = 'Find a voice'; } detReset(); flashBase = null; flashRun = 0; lvl = null; flushAudio();
   for (const w of [snd, wf]) try { w && w.close(); } catch {} snd = wf = null; clearInterval(keep); clearTimeout(idle);
   $('connectHost').textContent = 'Connect'; connectBtn(); scanIdle(); rxTop = 32e6;
   if (snd === null && $('what').textContent.startsWith('Live')) { $('what').textContent = 'Not connected'; setSpan(st.lo, st.hi, 'not connected'); } }
