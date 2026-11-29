@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Where the Skydial server runs. Empty = same site as this page. e.g. https://radio.lmnop.games -->
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
-<meta name="app-version" content="1.13.5" data-date="2026-11-29">
+<meta name="app-version" content="1.13.6" data-date="2026-11-29">
 <title>Skydial</title>
 <meta name="description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c151d'/%3E%3Cpath d='M6 46 L18 46 L22 30 L26 46 L32 46 L36 14 L40 46 L46 46 L50 34 L54 46 L58 46' fill='none' stroke='%232fb8a8' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='14' r='4' fill='%23ff7a59'/%3E%3C/svg%3E">
@@ -406,7 +406,7 @@ tapper(canvas)(e => {
   const hit = ray.intersectObject(plane)[0];
   const [lo, hi] = shown(); if (!hit) return;
   const hz = lo + hit.uv.x * (hi - lo), s = snapTo(hz, lo, hi);
-  if (s && snd) tuneToSignal(s); else setTune(hz);   // (tuning ends a scan, as any tuning does)
+  if (s && snd) tuneToSignal(s); else tuneByHand(hz);   // (tuning ends a scan, as any tuning does)
 });
 // A tap on or beside a station the detector has found tunes to the station itself (its centre and mode), as picking
 // it from the list does: a broadcaster at 9 590 kHz, not 9 588.39 wherever the finger landed.
@@ -416,7 +416,7 @@ function snapTo(hz, lo, hi) { let best = null, bd = Infinity; const now = Date.n
   return best; }
 document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => setTune(st.tune + b.dataset.step * 1000));
 for (const id of ['freq', 'miniFreq']) $(id).addEventListener('change', () => { const v = parseFloat($(id).value.trim().replace(',', '.'));   // many keyboards type a decimal comma
-  if (v > 0) setTune(v * 1000); $(id).value = (st.tune / 1000).toFixed(2); });   // the box always ends up showing what's tuned
+  if (v > 0) tuneByHand(v * 1000); $(id).value = (st.tune / 1000).toFixed(2); });   // the box always ends up showing what's tuned
 addEventListener('keydown', e => { if (e.target.matches('input:not([type=checkbox]):not([type=radio]),select,textarea')) return;
   if (e.altKey || e.ctrlKey || e.metaKey || document.body.classList.contains('landing')) return;   // browser shortcuts, and no dial on the landing view
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setTune(st.tune + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1000 : 100)); } });
@@ -540,6 +540,17 @@ const VOICE = [[1843e3, 2000e3], [3600e3, 4000e3], [5330e3, 5410e3], [7060e3, 73
   [21151e3, 21450e3], [24930e3, 24990e3], [26965e3, 27405e3], [28300e3, 29700e3]];
 const inVoice = f => VOICE.some(([a, b]) => f >= a && f <= b);
 const ssbMode = f => f >= 10e6 || (f > 5.3e6 && f < 5.41e6) ? 'usb' : 'lsb';           // ham convention
+// The mode a frequency is normally heard in, for tuning by hand (typing a frequency, tapping an empty patch of the
+// waterfall): SSB in the ham voice segments, CW in the Morse ones, USB on FT8, AM on the broadcast bands and CB.
+// Elsewhere (utility, between bands) null: keep whatever mode is set. Typing 14250 used to leave you in AM, garbling voices.
+function bandMode(f) {
+  if (FT8.some(k => f >= k * 1000 && f <= k * 1000 + 3000)) return 'usb';
+  if (f >= 26965e3 && f <= 27405e3) return 'am';   // CB: mostly AM
+  if (CWSEG.some(([a, b]) => f >= a && f < b)) return 'cw';
+  if (VOICE.some(([a, b]) => f >= a && f <= b)) return ssbMode(f);
+  if (f < 1.7e6 || bandsAt(f).some(b => b[3] === 'bc')) return 'am';
+  return null; }
+function tuneByHand(hz) { const m = bandMode(hz); if (m && m !== $('mode').value) { $('mode').value = m; flushAudio(); } setTune(hz); }
 /* ---------- listening for speech ---------- */
 // Speech has a syllable rhythm: its loudness swings by several dB a few times a second (2–8 Hz), and it spreads over
 // many pitches. Band noise is steady; Morse and carriers sit on a single pitch. Measured on real 20 m signals: a
