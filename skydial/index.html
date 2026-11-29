@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Where the Skydial server runs. Empty = same site as this page. e.g. https://radio.lmnop.games -->
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
-<meta name="app-version" content="1.13.6" data-date="2026-11-29">
+<meta name="app-version" content="1.13.7" data-date="2026-11-29">
 <title>Skydial</title>
 <meta name="description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c151d'/%3E%3Cpath d='M6 46 L18 46 L22 30 L26 46 L32 46 L36 14 L40 46 L46 46 L50 34 L54 46 L58 46' fill='none' stroke='%232fb8a8' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='14' r='4' fill='%23ff7a59'/%3E%3C/svg%3E">
@@ -501,7 +501,7 @@ $('power').onclick = async () => {
   audioBusy++;
   try { ensureAudio(); const on = !listening;
     if (!on) { setListening(false); flushAudio(); await ctx.suspend(); }
-    else { flushAudio(); setListening(true);
+    else { flushAudio(); setListening(true); hit('listen');
       // A browser can block sound (autoplay rules): resume() then never settles and the clock stays still.
       // Never show "Stop" over silence.
       await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 1500))]);
@@ -867,7 +867,7 @@ async function findVoice() {
     status(`Listening for a voice on ${fmtK(s.tune)} kHz (${i + 1} of ${cands.length})…`);
     const r = await listenAt(me, s); if (hunt !== me || !r) return;
     const cur = found.get(s.key) || s;                                // the entry may have been re-measured meanwhile
-    if (r && r.voice) { cur.heardAt = Date.now(); delete cur.quietAt; stopHunt(`Someone's talking on ${fmtK(s.tune)} kHz ${s.mode.toUpperCase()}. Tuned in; use ±.1 to fine-tune if it sounds high or low.`); return; }
+    if (r && r.voice) { cur.heardAt = Date.now(); delete cur.quietAt; hit('voice'); stopHunt(`Someone's talking on ${fmtK(s.tune)} kHz ${s.mode.toUpperCase()}. Tuned in; use ±.1 to fine-tune if it sounds high or low.`); return; }
     cur.quietAt = Date.now();
     if (r && r.range < 3 && r.syllabic < .2 && r.voiced < .1 && r.spread > 300) cur.notVoice = Date.now();   // perfectly steady: a data signal, not a pause in a conversation
   }
@@ -881,6 +881,7 @@ async function findVoice() {
     if (r.voice) {   // add it to the list so it can be found again
       p.d = wholeKhz(p.d, p.usb); s.tune = p.d; huntTuning = true; setTune(p.d); huntTuning = false;   // onto the round kHz it's most likely on (and tell the receiver)
       const f = p.usb ? p.d + 1500 : p.d - 1500;
+      hit('voice');
       found.set(++sigKey, { key: sigKey, f, width: 2400, snr: Math.round(p.m / 3), band: bandsAt(f).map(x => x[2]).join(' · '), group: null, seen: Date.now(),
         type: 'Voice (SSB)', mode: s.mode, tune: p.d, heardAt: Date.now() });
       stopHunt(`Someone's talking on ${fmtK(p.d)} kHz ${s.mode.toUpperCase()} (a weaker signal). Tuned in; use ±.1 to fine-tune if it sounds high or low.`); return; }
@@ -926,7 +927,7 @@ $('scanBtn').onclick = () => {
   if (scan) return endScan();
   if (hunt) stopHunt('Stopped looking for a voice to scan the bands.');
   if (!wf || wf.readyState !== 1) return;
-  scan = { plan: scanPlan(), i: 0, timer: null, at: performance.now(), span: [st.lo, st.hi] };   // the band the frozen terrain shows
+  scan = { plan: scanPlan(), i: 0, timer: null, at: performance.now(), span: [st.lo, st.hi] }; hit('scan');   // the band the frozen terrain shows
   // Every step is guarded: whatever goes wrong, the scan ends cleanly instead of sitting on one slice for good.
   const step = () => { try { if (!scan) return; if (scan.i >= scan.plan.length || !wf || wf.readyState !== 1) return endScan();
     wfGoto(scan.plan[scan.i++]); scan.at = performance.now(); renderSignals(true); const t0 = performance.now();
@@ -1256,6 +1257,9 @@ const PB = { am: [-4900, 4900], usb: [300, 2700], lsb: [-2700, -300], cw: [300, 
 // for a few seconds at the bottom of the screen, where you'll see what your tap did. (Screen readers hear the status line.)
 let statusSeen = true, toastTimer = null;
 new IntersectionObserver(es => { for (const e of es) statusSeen = e.isIntersecting; }).observe($('status'));
+// Behind-the-scenes counts for the site's own server (how many people listened, found a voice, scanned): just the
+// event's name, no frequency, receiver or anything about the visitor. Nothing is shown and nothing is stored here.
+function hit(e) { if (dirMode !== 'server') return; try { fetch(`${API}/api/hit?e=${e}`, { keepalive: true, cache: 'no-store' }).catch(() => {}); } catch {} }
 function status(msg, err) { $('status').textContent = msg; $('status').classList.toggle('err', !!err);
   const t = $('toast'); if (statusSeen || !msg || document.body.classList.contains('landing')) { t.hidden = true; return; }
   t.textContent = msg; t.classList.toggle('err', !!err); t.hidden = false;
@@ -1456,6 +1460,7 @@ function kiwiOpen(origin, viaRelay, from, retry = 0) {
         S.send('SET agc=1 hang=0 thresh=-100 slope=6 decay=1000 manGain=50'); S.send('SET squelch=0 max=0');
         // compressed audio: a quarter of the data, decoded exactly
         S.send('SET compression=1'); S.send('SET ident_user=lmnop.games'); kiwiTune(); sendNoise();
+        if (!retry) hit(viaRelay ? 'live_relay' : 'live_direct');
         status(retry ? `Reconnected to ${name}.` : `${fallbackNote ? fallbackNote + ' ' : ''}Connected to ${current ? current.name : 'receiver'}. Tap the terrain to tune; audio plays while Listen is on.`);
         wfGuard = setTimeout(() => { if (S === snd && !gotRow) wfWait = false; if (S === snd && !gotRow) status("Connected, but this receiver isn't sending a waterfall right now. Audio still works.", true); }, 8000); }
     } else if (tag === 'SND' && e.data.byteLength > 10) {
