@@ -7,7 +7,7 @@
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
 <!-- Sign-in (Supabase, shared with Pigs Gonna Blow). The address and publishable key are public by design; row security protects the data. -->
 <meta name="accounts" content="off" data-url="https://ljnshaoruygijgtcokwv.supabase.co" data-key="sb_publishable_N0dbDj1DwnHrluNRyDE6TQ_ReKaYogG" data-captcha="0x4AAAAAAGZ8aKUfrxVESyl0">
-<meta name="app-version" content="1.14.2" data-date="2026-11-30">
+<meta name="app-version" content="1.14.3" data-date="2026-11-30">
 <title>SkyDial</title>
 <meta name="description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c151d'/%3E%3Cpath d='M6 46 L18 46 L22 30 L26 46 L32 46 L36 14 L40 46 L46 46 L50 34 L54 46 L58 46' fill='none' stroke='%232fb8a8' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='14' r='4' fill='%23ff7a59'/%3E%3C/svg%3E">
@@ -209,6 +209,7 @@ label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;ga
 #acctDlg .row .btn{flex:1}
 #acctDlg #acctCaptcha{display:flex;justify-content:center;margin:0 -20px}   /* Cloudflare's box is at least 300px: room for it on a narrow phone */
 #acctDlg #acctCaptcha:not(:empty){margin-top:12px}
+#acctDlg #acctCaptcha[hidden]{display:none}
 #acctMsg{margin:14px 0 0!important;color:var(--ink)!important}
 #acctMsg.err{color:var(--coral)!important}
 .ver{padding:18px 0 28px;color:var(--mute);font-size:13px}
@@ -1708,11 +1709,12 @@ function makeAuth(sb, redirectTo) {
   };
 }
 // Cloudflare Turnstile in front of "send the email": Supabase checks the token before it sends anything. Hidden unless
-// Cloudflare wants a tick in a box. A token works once and lasts 5 minutes, so each send takes the current one and asks
-// for a fresh one (for "Send again"). take() → { token } or { error: words for the listener }.
+// Cloudflare wants a tick in a box. A token works once and lasts 5 minutes, so each send takes the current one, and the
+// next send ("Send again") asks for a fresh one then, not straight away: asking at once could show the box again on the
+// code step for nothing. take() → { token } or { error: words for the listener }.
 // onAsk(true / false) when Cloudflare's "Verify you are human" box appears / is done: the box alone doesn't say why.
 function makeCaptcha(ts, el, sitekey, onAsk = () => {}) {
-  let token = '', failed = false; const waiting = [];
+  let token = '', failed = false, spent = false; const waiting = [];
   const settle = () => { for (const w of waiting.splice(0)) w(); };
   const id = ts.render(el, { sitekey, action: 'signin', appearance: 'interaction-only', size: 'flexible', theme: 'dark',
     'before-interactive-callback': () => onAsk(true), 'after-interactive-callback': () => onAsk(false),
@@ -1722,9 +1724,10 @@ function makeCaptcha(ts, el, sitekey, onAsk = () => {}) {
   const fresh = () => { try { ts.reset(id); } catch (e) { console.error('[accounts] captcha reset:', e); } };
   return {
     async take(ms = 60e3) {
+      if (spent) { spent = false; token = ''; failed = false; fresh(); }
       if (!token && !failed) await new Promise(res => { const t = setTimeout(res, ms); waiting.push(() => { clearTimeout(t); res(); }); });
       const t = token, f = failed; token = ''; failed = false;
-      if (t || f) fresh();   // a timeout is still working on it: leave it be
+      if (t || f) spent = true;   // a timeout is still working on it: leave it be
       return t ? { token: t } : { error: f ? 'The “not a robot” check didn’t work. Try again, or reload the page.'
         : 'The “not a robot” check is taking a while. If a box appeared, tick it, then send again.' };
     },
@@ -1750,12 +1753,13 @@ let account = null;   // the signed-in state, for the log book later: account.se
     const tidy = () => { if (hasLinkHash(location.hash)) history.replaceState(null, '', location.pathname + location.search); };
     const say = (t, err) => { msg = t || ''; msgErr = !!err; draw(); };
     // The CAPTCHA (only with a site key in the meta) loads when the dialog first opens: Cloudflare never sees anyone who doesn't sign in.
-    let captcha = null, askedOver = null;   // askedOver: the message the "tick the box" one replaced
+    let captcha = null, askedOver = null, asking = false;   // askedOver: the message the "tick the box" one replaced
     const loadCaptcha = () => captcha || (captcha = new Promise(res => {
       const c = document.createElement('script'); c.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; c.async = true;
-      c.onload = () => { try { res(makeCaptcha(window.turnstile, $('acctCaptcha'), meta.dataset.captcha, asking => {
-        if (asking) { askedOver = [msg, msgErr]; say('Tick “Verify you are human” below to send the sign-in email.'); }
-        else if (askedOver) { const [t, e] = askedOver; askedOver = null; say(t, e); } })); } catch (e) { console.error('[accounts] captcha:', e); captcha = null; res(null); } };
+      c.onload = () => { try { res(makeCaptcha(window.turnstile, $('acctCaptcha'), meta.dataset.captcha, a => {
+        asking = a;
+        if (a) { askedOver = [msg, msgErr]; say('Tick “Verify you are human” below to send the sign-in email.'); }
+        else if (askedOver) { const [t, e] = askedOver; askedOver = null; say(t, e); } else draw(); })); } catch (e) { console.error('[accounts] captcha:', e); captcha = null; res(null); } };
       c.onerror = () => { c.remove(); captcha = null; res(null); };   // try again next time
       document.head.append(c);
     }));
@@ -1766,7 +1770,8 @@ let account = null;   // the signed-in state, for the log book later: account.se
       btn.title = unavailable ? 'The sign-in service couldn’t be reached. The radio works as usual.' : s ? email : '';
       const pane = s ? 'in' : step;
       for (const p of dlg.querySelectorAll('[data-pane]')) p.hidden = p.dataset.pane !== pane;
-      $('acctCaptcha').hidden = !!s; $('acctWho').textContent = email; $('acctSentTo').textContent = sentTo;
+      // Cloudflare's box: on the email step, and on the code step only while it wants a tick (for "Send again").
+      $('acctCaptcha').hidden = !!s || (step !== 'email' && !asking); $('acctWho').textContent = email; $('acctSentTo').textContent = sentTo;
       $('acctMsg').textContent = msg; $('acctMsg').classList.toggle('err', msgErr); $('acctMsg').hidden = !msg;
       for (const b of dlg.querySelectorAll('button[type=submit]')) b.disabled = busy;
       const wait = Math.ceil((resendAt - Date.now()) / 1000);
