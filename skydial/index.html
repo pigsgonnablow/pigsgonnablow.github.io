@@ -7,7 +7,7 @@
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
 <!-- Sign-in (Supabase, shared with Pigs Gonna Blow). The address and publishable key are public by design; row security protects the data. -->
 <meta name="accounts" content="off" data-url="https://ljnshaoruygijgtcokwv.supabase.co" data-key="sb_publishable_N0dbDj1DwnHrluNRyDE6TQ_ReKaYogG" data-captcha="0x4AAAAAAGZ8aKUfrxVESyl0">
-<meta name="app-version" content="1.14.4" data-date="2026-11-30">
+<meta name="app-version" content="1.14.5" data-date="2026-11-30">
 <title>SkyDial</title>
 <meta name="description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c151d'/%3E%3Cpath d='M6 46 L18 46 L22 30 L26 46 L32 46 L36 14 L40 46 L46 46 L50 34 L54 46 L58 46' fill='none' stroke='%232fb8a8' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='14' r='4' fill='%23ff7a59'/%3E%3C/svg%3E">
@@ -262,8 +262,13 @@ body.fabOn #logNote{bottom:calc(76px + env(safe-area-inset-bottom))}
 #sigList button.logsig:hover{color:var(--ink)}
 #sigList button.logsig[aria-disabled=true]{opacity:.5}
 #sigList button.logsig svg{width:20px;height:20px}
-#logVoice[hidden],#viewLog[hidden],#logLand[hidden]{display:none}
-#logLand{margin-top:10px}
+#logVoice[hidden],#viewLog[hidden],#logHead[hidden]{display:none}
+.btn.logit,#logHead{display:inline-flex;align-items:center;gap:8px}
+.btn.logit[hidden],#logHead[hidden]{display:none}
+.btn.logit svg,#logHead svg{width:20px;height:20px;flex:none}
+.toprow .acts{display:flex;gap:8px;align-items:center;flex:none}
+#logHead{padding:0 14px}
+#logHead b{font:inherit;color:var(--mute);font-weight:500}
 #logEntry{background:var(--deck);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:18px 20px 20px;width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
 #logEntry::backdrop{background:#000a}
 #logEntry .dlghead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
@@ -294,7 +299,7 @@ body.fabOn #logNote{bottom:calc(76px + env(safe-area-inset-bottom))}
 </head>
 <body class="landing">
 <header class="band"><div class="wrap">
-  <div class="toprow"><h1>SkyDial</h1><button class="btn acct" id="acctBtn" hidden aria-haspopup="dialog">Sign in</button></div>
+  <div class="toprow"><h1>SkyDial</h1><div class="acts"><button class="btn" id="logHead" hidden>Log</button><button class="btn acct" id="acctBtn" hidden aria-haspopup="dialog">Sign in</button></div></div>
   <p class="sub"><span class="onland">Live radio from receivers around the world. Pick one on the globe or from the list to start listening.</span><span class="onlive">The radio band as a 3D landscape. Every ridge is a signal; tap one to tune in and hear it.</span></p>
 </div></header>
 
@@ -354,7 +359,6 @@ body.fabOn #logNote{bottom:calc(76px + env(safe-area-inset-bottom))}
           <label>Sort <select id="sort"><option value="best">Best signal</option><option value="near">Facing you on the globe</option></select></label>
         </div>
         <ol class="rxlist" id="rxList"></ol>
-        <button class="btn onland" id="logLand" hidden>Your log</button>
       </div>
     </div>
     <div class="card" id="rxCard" hidden>
@@ -1928,7 +1932,8 @@ const LOG_MODES = ['am', 'usb', 'lsb', 'cw'];
 const LOG_MINE = ['station', 'language', 'rating', 'sinpo', 'notes'];   // the listener's fields: the only ones an edit changes
 const LOG_COLS = ['id', 'heard_at', 'freq_hz', 'mode', 'band', 'kind', 'snr_db', 'rx_origin', 'rx_name', 'rx_loc', 'rx_lat', 'rx_lon', ...LOG_MINE];
 const LOG_MAX = { band: 80, kind: 60, rx_origin: 300, rx_name: 200, rx_loc: 200, station: 100, language: 100, notes: 500 };   // as the table's checks
-const LOG_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM9 3v18M12 8h3M12 12h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+const LOG_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6M8 13h3M8 16h5M18 3l3 3-7.5 7.5-3.5 1 1-3.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>';   // Log it: a pencil on a page
+const BOOK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v14H7.5A2.5 2.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19v-4M9 7h6M9 10.5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>';   // your log
 const sinpoOk = v => typeof v === 'string' && /^[1-5]{5}$/.test(v);
 const logText = (v, k) => { const t = typeof v === 'string' ? v.trim().slice(0, LOG_MAX[k]) : ''; return t || null; };
 const logNum = (v, lo, hi) => v !== null && v !== '' && Number.isFinite(+v) && +v >= lo && +v <= hi ? +v : null;
@@ -2106,6 +2111,7 @@ $('logNote').onclick = e => { const b = e.target.closest('button'); if (!b) retu
   const act = b.dataset.act; $('logNote').hidden = true;
   if (act === 'signin') $('acctBtn').click();
   else if (act === 'details') { const x = logFind(b.dataset.id); if (x) logOpen(x); }
+  else if (act === 'open') logShow();
   else if (act === 'undo' && LOG.undo) { const { e, i } = LOG.undo; LOG.undo = null;
     if (LOG.entries && !LOG.entries.some(x => x.id === e.id)) LOG.entries.splice(Math.min(i, LOG.entries.length), 0, e);
     logQueue({ t: 'add', e }); logRender(); logSync(); }
@@ -2121,7 +2127,7 @@ function logNow(sig) {
   LOG.last = e; if (LOG.entries) LOG.entries.unshift(e);
   logQueue({ t: 'add', e });
   if (!sig) for (const id of ['logIt', 'fabLog', 'logVoice']) { const b = $(id); b.classList.add('done'); setTimeout(() => b.classList.remove('done'), 1500); }
-  logNote(`Logged ${fmt(e.freq_hz)} kHz ${e.mode.toUpperCase()} <button class="btn" data-act="details" data-id="${esc(e.id)}">Add details</button>`);
+  logNote(`Logged ${fmt(e.freq_hz)} kHz ${e.mode.toUpperCase()} <button class="btn" data-act="details" data-id="${esc(e.id)}">Add details</button><button class="btn" data-act="open">See log</button>`);
   logRender(); logSync();
 }
 for (const id of ['logIt', 'fabLog', 'logVoice']) $(id).onclick = () => logNow();
@@ -2131,14 +2137,23 @@ function logSync() {
   const live = !!snd && $('what').textContent.startsWith('Live'), off = String(!LOG.uid);
   for (const id of ['logIt', 'fabLog']) { $(id).hidden = !live; if ($(id).getAttribute('aria-disabled') !== off) $(id).setAttribute('aria-disabled', off); }
   $('logVoice').hidden = !(live && voiceAt !== null && Math.abs(st.tune - voiceAt) < 50); $('logVoice').setAttribute('aria-disabled', off);
-  const n = LOG.entries?.length || 0, t = `Your log (${n.toLocaleString()})`;
-  $('logLand').hidden = !(LOG.uid && n); if ($('logLand').textContent !== t) $('logLand').textContent = t;
+  // The header's Log button: how to get to your log from anywhere, once signed in (and the count, once it's loaded).
+  const n = LOG.entries ? String(LOG.entries.length) : '', h = $('logHead'), open = landing ? LOG.landOpen : view === 'log';
+  h.hidden = !LOG.uid; if (h.dataset.n !== n) { h.dataset.n = n; h.innerHTML = `${BOOK_ICON}Log${n ? ` <b>${(+n).toLocaleString()}</b>` : ''}`;
+    h.setAttribute('aria-label', n ? `Your log, ${(+n).toLocaleString()} entr${n === '1' ? 'y' : 'ies'}` : 'Your log'); }
+  h.setAttribute('aria-pressed', String(open));
   if (!landing) LOG.landOpen = false;
   const show = landing ? LOG.landOpen : view === 'log', was = !$('logPanel').hidden;
   $('logPanel').hidden = !show; $('logClose').hidden = !landing;
   if (show && !was) { if (LOG.uid && !LOG.entries && !LOG.err) logLoad(); LOG.html = ''; logRender(); }
 }
-$('logLand').onclick = () => { LOG.landOpen = true; if (LOG.err) logLoad(); logSync(); $('logPanel').scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }); };
+// Opens your log from anywhere: over the receiver picker before connecting, or as the Log view while listening.
+function logShow() {
+  if (LOG.err) logLoad();
+  if (landing) { LOG.landOpen = true; logSync(); } else setView('log');
+  $('logPanel').scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
+}
+$('logHead').onclick = () => { if (landing ? LOG.landOpen : view === 'log') { if (landing) { LOG.landOpen = false; logSync(); } else setView(radioView); } else logShow(); };
 $('logClose').onclick = () => { LOG.landOpen = false; logSync(); };
 const whenLocal = iso => { const d = new Date(iso), y = d.getFullYear() !== new Date().getFullYear();
   return d.toLocaleString(undefined, { day: 'numeric', month: 'short', ...(y && { year: 'numeric' }), hour: '2-digit', minute: '2-digit' }); };
@@ -2252,7 +2267,8 @@ function goBack(e) {
     ensureAudio(); kiwiOpen(e.rx_origin, false, null); }
 }
 if (acctOn) {
-  logOn = true; $('viewLog').hidden = false; $('fabLog').innerHTML = LOG_ICON; document.body.classList.add('logon');
+  logOn = true; $('viewLog').hidden = false; document.body.classList.add('logon');
+  $('fabLog').innerHTML = LOG_ICON; for (const id of ['logIt', 'logVoice']) $(id).innerHTML = LOG_ICON + 'Log it';
   try { const f = JSON.parse(localStorage.getItem('wr.logFilter') || 'null'); if (f && typeof f === 'object') LOG.filt = { band: String(f.band || ''), rx: String(f.rx || ''), notes: !!f.notes }; } catch {}
   if (savedView === 'log') setView('log'); else renderSignals(true);
   logSync(); logRender();
