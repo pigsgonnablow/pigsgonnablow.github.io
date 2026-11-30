@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Where the Skydial server runs. Empty = same site as this page. e.g. https://radio.lmnop.games -->
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
-<meta name="app-version" content="1.13.7" data-date="2026-11-29">
+<meta name="app-version" content="1.13.8" data-date="2026-11-30">
 <title>Skydial</title>
 <meta name="description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c151d'/%3E%3Cpath d='M6 46 L18 46 L22 30 L26 46 L32 46 L36 14 L40 46 L46 46 L50 34 L54 46 L58 46' fill='none' stroke='%232fb8a8' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='14' r='4' fill='%23ff7a59'/%3E%3C/svg%3E">
@@ -78,7 +78,12 @@ label.next{border-radius:8px;outline:2px solid var(--coral);outline-offset:4px;b
    Listen and tuning float at the bottom of the screen */
 #miniBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;display:flex;gap:6px;align-items:center;
   padding:6px;border-radius:16px;background:#0f1c27f2;border:1px solid var(--line);box-shadow:0 8px 26px rgba(0,0,0,.55);max-width:calc(100vw - 12px)}
-#miniBar[hidden]{display:none}
+#miniBar[hidden],#pickBar[hidden]{display:none}
+/* On a phone the Connect button sits below the station list: after you pick a receiver it floats here too */
+#pickBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;display:flex;
+  padding:6px;border-radius:16px;background:#0f1c27f2;border:1px solid var(--line);box-shadow:0 8px 26px rgba(0,0,0,.55);max-width:calc(100vw - 12px)}
+#fabConnect{min-height:46px;padding:0 18px;font-size:15px;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fabConnect.next{animation:nextGlow 1.6s ease-out infinite}
 #miniBar .btn{min-height:46px;padding:0 10px;min-width:0;font-size:15px}
 #miniBar #fabListen{padding:0 14px;white-space:nowrap}
 #miniBar #fabListen.next{animation:nextGlow 1.6s ease-out infinite}
@@ -496,7 +501,10 @@ function setListening(on) { listening = on; resetIdle();
   for (const id of ['power', 'fabListen']) { $(id).textContent = on ? '■ Stop' : '▶ Listen'; $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', on); } }
 let powerSeen = true;   // are the real controls (Listen, tuning) on screen?
 new IntersectionObserver(es => { for (const e of es) powerSeen = e.isIntersecting; }, { threshold: .6 }).observe($('controls'));
+let connectSeen = true;   // is the real Connect button on screen?
+new IntersectionObserver(es => { for (const e of es) connectSeen = e.isIntersecting; }, { threshold: .6 }).observe($('connect'));
 $('fabListen').onclick = () => $('power').click();
+$('fabConnect').onclick = () => $('connect').click();
 $('power').onclick = async () => {
   audioBusy++;
   try { ensureAudio(); const on = !listening;
@@ -845,7 +853,7 @@ function sweepSpots(skip) {
   }
   return out.sort((x, y) => y.m - x.m).slice(0, 30);
 }
-if (/[?&]debug\b/.test(location.search)) window.__wr = { det, found, sweepSpots, st, handsOff: ms => { lastAct = Date.now() - ms; }, get head() { return head; }, get spinning() { return !!(gCtl && gCtl.autoRotate); }, pick: o => select(RX.find(r => r.origin === o), true) };   // for tests and troubleshooting
+if (/[?&]debug\b/.test(location.search)) window.__wr = { det, found, sweepSpots, st, handsOff: ms => { lastAct = Date.now() - ms; }, get head() { return head; }, get spinning() { return !!(gCtl && gCtl.autoRotate); }, pick: o => select(RX.find(r => r.origin === o), true), pickAt: (x, y) => pickAt(x, y) };   // for tests and troubleshooting
 async function findVoice() {
   if (hunt) return stopHunt('Stopped listening for voices.');
   huntProg = null;
@@ -1177,7 +1185,7 @@ function initGlobe() {
     hoverQ = [e.clientX, e.clientY]; requestAnimationFrame(() => { if (!hoverQ) return; const r = cv.getBoundingClientRect();
       const h = pickAt(hoverQ[0] - r.left, hoverQ[1] - r.top); hoverQ = null;
       if (h) showTip(h.here.includes(selected) ? selected : h.here[0], h); else $('gTip').hidden = true; }); });
-  cv.addEventListener('pointerleave', () => { $('gTip').hidden = true; });
+  cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') $('gTip').hidden = true; });   // a finger "leaves" as it lifts: keep the tip for its few seconds
   const zoomBy = k => { zoomAnim = { from: gCam.position.length(), to: Math.max(gCtl.minDistance, Math.min(gCtl.maxDistance, 1 + (gCam.position.length() - 1) * k)), t0: performance.now() }; };
   $('gIn').onclick = () => zoomBy(.5); $('gOut').onclick = () => zoomBy(2);
 }
@@ -1558,7 +1566,11 @@ function syncNext() {
   const live = !!snd && $('what').textContent.startsWith('Live');
   const next = checking || retryTimer ? null : !snd && selected ? 'connect' : live && !listening ? 'power' : live && listening && +$('vol').value === 0 ? 'volBox' : null;
   for (const id of ['connect', 'power', 'volBox']) $(id).classList.toggle('next', id === next);
-  const fab = !live || powerSeen; $('miniBar').hidden = fab; document.body.classList.toggle('fabOn', !fab); $('fabListen').classList.toggle('next', !fab && next === 'power'); }
+  const fab = !live || powerSeen; $('miniBar').hidden = fab; $('fabListen').classList.toggle('next', !fab && next === 'power');
+  const pick = next === 'connect' && !connectSeen; $('pickBar').hidden = !pick;
+  if (pick) { const t = `Connect to ${selected.name}`; if ($('fabConnect').textContent !== t) $('fabConnect').textContent = t; }
+  $('fabConnect').classList.toggle('next', pick);
+  document.body.classList.toggle('fabOn', !fab || pick); }
 function syncBusy() {
   syncLanding(); syncNext();
   const tog = (id, on) => $(id).classList.toggle('busy', !!on);
@@ -1598,6 +1610,7 @@ renderer.setAnimationLoop(() => {
   <input id="miniFreq" inputmode="decimal" size="8" aria-label="Frequency in kHz">
   <button class="btn" data-step="0.1" aria-label="Up 0.1 kHz">+.1</button><button class="btn" data-step="1" aria-label="Up 1 kHz">+1k</button>
 </div>
+<div id="pickBar" hidden><button class="btn main" id="fabConnect">Connect</button></div>
 <div id="toast" hidden aria-hidden="true"></div>
 </body>
 </html>
