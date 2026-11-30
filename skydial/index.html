@@ -7,7 +7,7 @@
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
 <!-- Sign-in (Supabase, shared with Pigs Gonna Blow). The address and publishable key are public by design; row security protects the data. -->
 <meta name="accounts" content="off" data-url="https://ljnshaoruygijgtcokwv.supabase.co" data-key="sb_publishable_N0dbDj1DwnHrluNRyDE6TQ_ReKaYogG" data-captcha="0x4AAAAAAGZ8aKUfrxVESyl0">
-<meta name="app-version" content="1.14.3" data-date="2026-11-30">
+<meta name="app-version" content="1.14.4" data-date="2026-11-30">
 <title>SkyDial</title>
 <meta name="description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c151d'/%3E%3Cpath d='M6 46 L18 46 L22 30 L26 46 L32 46 L36 14 L40 46 L46 46 L50 34 L54 46 L58 46' fill='none' stroke='%232fb8a8' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='14' r='4' fill='%23ff7a59'/%3E%3C/svg%3E">
@@ -212,6 +212,81 @@ label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;ga
 #acctDlg #acctCaptcha[hidden]{display:none}
 #acctMsg{margin:14px 0 0!important;color:var(--ink)!important}
 #acctMsg.err{color:var(--coral)!important}
+/* Log book (with the accounts switch on): Log it buttons, a third view, the note after a tap, the entry editor */
+.btn.logit{padding:0 16px}
+.btn.logit[aria-disabled=true]{opacity:.5}
+.btn.logit.done::after{content:' \2713';color:var(--teal)}
+#miniBar .btn.logit{padding:0;width:44px;display:flex;align-items:center;justify-content:center}
+#miniBar .btn.logit svg{width:20px;height:20px}
+#miniBar .btn.logit.done::after{content:none}
+#miniBar .btn.logit.done{color:var(--teal);border-color:var(--teal)}
+@media(max-width:430px){body.logon #miniBar{gap:4px;padding:5px}body.logon #miniBar .btn{padding:0 7px;font-size:14px}body.logon #miniBar #fabListen{padding:0 10px}body.logon #miniFreq{width:5.4em;font-size:15px}body.logon #miniBar .btn.logit{width:40px;padding:0}}
+#logNote{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:41;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;width:max-content;max-width:min(560px,calc(100vw - 32px));
+  padding:8px 8px 8px 16px;border-radius:12px;background:#15283a;border:1px solid var(--teal);color:var(--ink);font-size:15px;line-height:1.4;box-shadow:0 8px 26px rgba(0,0,0,.5)}
+#logNote[hidden]{display:none}
+#logNote.err{border-color:var(--coral)}
+#logNote .btn{min-height:40px;padding:0 14px;font-size:15px;min-width:0}
+body.fabOn #logNote{bottom:calc(76px + env(safe-area-inset-bottom))}
+.logband{padding:20px max(4vw,16px) 24px;border-block:1px solid var(--line);background:radial-gradient(ellipse at 50% 0%,#14293a,#0a1219 70%);min-height:clamp(340px,58vh,620px)}
+.logband[hidden]{display:none}
+.loghead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.loghead h2{margin:0}
+.loghead p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.loghead .row{gap:8px}
+.logctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.logctl[hidden]{display:none}
+.logctl select{max-width:100%}
+.logctl label{color:var(--ink);min-height:44px}
+.logctl .cnt{color:var(--mute);font-size:14px}
+.loglist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.loglist button{width:100%;display:grid;grid-template-columns:10em 9em minmax(0,1fr) auto;gap:2px 14px;align-items:center;text-align:left;padding:10px 14px;min-height:52px;border-radius:10px;border:1px solid var(--line);background:#0f1b25cc;color:var(--ink);font:15px "IBM Plex Sans",sans-serif;cursor:pointer}
+.loglist button:hover{border-color:var(--teal)}
+.loglist .lt{grid-column:1;grid-row:1;color:var(--mute);font-size:14px}
+.loglist .lf{grid-column:2;grid-row:1;font:600 17px "Chakra Petch",sans-serif;white-space:nowrap}
+.loglist .lf small{font-size:12px;color:var(--mute);margin-left:4px}
+.loglist .ls{grid-column:3;grid-row:1;display:grid;min-width:0}
+.loglist .ls b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.loglist .ls i{font-style:normal;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.loglist .lr{grid-column:4;grid-row:1;color:var(--gold);white-space:nowrap;text-align:right;font-size:15px;letter-spacing:.05em}
+.loglist .lr small{display:block;color:var(--mute);font-size:12px;letter-spacing:0}
+.loglist .pend{color:var(--coral)}
+.loglist .empty,.loggate{color:var(--mute);padding:10px 2px;max-width:62ch}
+.loggate[hidden],#logMore[hidden],#logClose[hidden]{display:none}
+.loggate .btn{margin-top:12px}
+#logMore{margin-top:12px}
+@media(max-width:600px){.loglist button{grid-template-columns:minmax(0,1fr) auto}.loglist .lt{grid-column:1/3}.loglist .lf{grid-column:1;grid-row:2}
+  .loglist .lr{grid-column:2;grid-row:2}.loglist .ls{grid-column:1/3;grid-row:3}}
+#sigList li.lg{display:flex;gap:6px}
+#sigList li.lg>button:first-child{flex:1}
+#sigList button.logsig{flex:none;display:flex;align-items:center;justify-content:center;width:48px;padding:0;color:var(--mute)}
+#sigList button.logsig:hover{color:var(--ink)}
+#sigList button.logsig[aria-disabled=true]{opacity:.5}
+#sigList button.logsig svg{width:20px;height:20px}
+#logVoice[hidden],#viewLog[hidden],#logLand[hidden]{display:none}
+#logLand{margin-top:10px}
+#logEntry{background:var(--deck);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:18px 20px 20px;width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
+#logEntry::backdrop{background:#000a}
+#logEntry .dlghead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+#logEntry h2{margin:0;font-size:22px}
+#logEntry .btn.x{min-width:44px;padding:0;font-size:24px;line-height:1}
+.rec{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0 0 16px;padding:12px 14px;border-radius:10px;background:#0c151d;border:1px solid var(--line);font-size:14px}
+.rec dt{color:var(--mute)}
+.rec dd{margin:0;overflow-wrap:anywhere}
+#logEntry .f{display:block;margin-bottom:14px;color:var(--mute);font-size:14px}
+#logEntry .f input,#logEntry .f textarea{display:block;width:100%;margin-top:6px}
+#logEntry textarea{min-height:96px;font:16px "IBM Plex Sans",sans-serif;background:#0c151d;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;resize:vertical}
+.stars{display:flex;gap:6px;margin-top:6px}
+.stars button{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:#0c151d;color:var(--mute);font-size:22px;line-height:1;cursor:pointer}
+.stars button[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+#logEntry details{margin:0 0 14px}
+#logEntry summary{cursor:pointer;min-height:36px;color:var(--ink);font-size:15px}
+#logEntry details p{margin:0 0 8px;font-size:13px;color:var(--mute)}
+.sinpo{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.sinpo label{display:grid;gap:4px;font-size:13px;text-align:center;justify-items:stretch}
+.sinpo select{width:100%;padding:0 4px}
+#logEntry .cnt{display:block;font-size:13px;color:var(--mute);text-align:right;margin-top:4px}
+#logEntry .row{gap:8px}
+#logEntry .row .btn{flex:1 1 auto}
 .ver{padding:18px 0 28px;color:var(--mute);font-size:13px}
 .ver b{color:var(--ink);font-weight:600}
 </style>
@@ -229,7 +304,7 @@ label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;ga
     <div class="sighead"><div><b>On the air</b><span id="sigNote">Frequencies with real activity, strongest first, measured from the spectrum.</span></div>
       <div class="sigctl"><select id="sigBand" aria-label="Show band"><option value="">All bands</option></select>
         <select id="sigMin" aria-label="Minimum strength"><option value="0">Any strength</option><option value="15">15 dB or more</option><option value="25">25 dB or more</option><option value="35">35 dB or more</option></select>
-        <button class="btn" id="scanBtn">Scan all bands</button><button class="btn main" id="voiceBtn">Find a voice</button></div></div>
+        <button class="btn" id="scanBtn">Scan all bands</button><button class="btn main" id="voiceBtn">Find a voice</button><button class="btn logit" id="logVoice" hidden>Log it</button></div></div>
     <div class="chips" id="sigKinds" role="group" aria-label="Show these kinds of signal"></div>
     <ol class="siglist" id="sigList"></ol>
   </div>
@@ -239,12 +314,23 @@ label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;ga
   <div class="span" id="spanLbl">9 533 – 9 767 kHz · not connected</div>
 </div>
 
+<section class="logband" id="logPanel" hidden aria-labelledby="logTitle"><div class="wrap">
+  <div class="loghead"><div><h2 id="logTitle">Your log</h2><p id="logTotals"></p></div>
+    <div class="row"><button class="btn" id="logCsv">Export CSV</button><button class="btn" id="logClose" hidden>Close</button></div></div>
+  <div class="logctl" id="logCtl"><select id="logBand" aria-label="Band"></select><select id="logRx" aria-label="Receiver"></select>
+    <label><input type="checkbox" id="logNotes"> Has notes</label><span class="cnt" id="logCount" role="status"></span></div>
+  <div class="loggate" id="logGate" hidden></div>
+  <ol class="loglist" id="logList"></ol>
+  <button class="btn" id="logMore" hidden>Show more</button>
+</div></section>
+
 <section class="band deck"><div class="wrap">
   <div class="row" id="controls">
     <button class="btn main" id="power" aria-pressed="false">▶ Listen</button>
-    <div class="seg" role="group" aria-label="View"><button id="viewWf" aria-pressed="true">Waterfall</button><button id="viewSig" aria-pressed="false">Signals</button></div>
+    <div class="seg" role="group" aria-label="View"><button id="viewWf" aria-pressed="true">Waterfall</button><button id="viewSig" aria-pressed="false">Signals</button><button id="viewLog" aria-pressed="false" hidden>Log</button></div>
     <div class="steps"><button class="btn" data-step="-1">−1k</button><button class="btn" data-step="-0.1">−.1</button><button class="btn" data-step="0.1">+.1</button><button class="btn" data-step="1">+1k</button></div>
     <label>Freq <input id="freq" inputmode="decimal" size="9" value="9650.00" aria-label="Frequency in kHz"> kHz</label>
+    <button class="btn logit" id="logIt" hidden>Log it</button>
     <label id="volBox">Volume <input type="range" id="vol" min="0" max="1" step="0.01" value="0.7"></label>
     <div class="noise" role="group" aria-label="Noise filters (done by the receiver)">
       <label title="Noise reduction, done by the receiver: Reduce is gentle, Strong removes more hiss but can sound watery">Noise
@@ -268,6 +354,7 @@ label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;ga
           <label>Sort <select id="sort"><option value="best">Best signal</option><option value="near">Facing you on the globe</option></select></label>
         </div>
         <ol class="rxlist" id="rxList"></ol>
+        <button class="btn onland" id="logLand" hidden>Your log</button>
       </div>
     </div>
     <div class="card" id="rxCard" hidden>
@@ -565,6 +652,9 @@ const TIME = [2500e3, 3330e3, 5000e3, 7850e3, 10000e3, 14670e3, 15000e3, 20000e3
 const bandsAt = f => BANDS.filter(b => f >= b[0] && f <= b[1]);
 const det = { rows: [], lo: 0, hi: 0, skip: 0, fresh: 0 }, found = new Map();
 let sigOn = false, scan = null, sigKey = 0;
+// The log book (set up further down, only with the accounts switch on). view: 'wf' | 'sig' | 'log'; radioView: the last of
+// the first two, for coming back from Log; voiceAt: where Find a voice last heard someone; liveOrigin: the receiver now live.
+let logOn = false, logSigned = false, voiceAt = null, view = 'sig', radioView = 'sig', savedView = null, liveOrigin = null;
 function detAdd(row) {
   if (det.lo !== st.lo || det.hi !== st.hi) { if (sigOn || scan) detFinalize(); det.rows = []; det.lo = st.lo; det.hi = st.hi; det.skip = wfTrust ? 0 : 4; }
   if (det.skip > 0) { det.skip--; return; }      // rows still in flight from the previous span
@@ -825,11 +915,11 @@ function renderSignals(force) {
     : snd ? 'This receiver stopped sending its waterfall, so new signals can’t be measured. Pick another receiver to scan.'
     : 'Connect to a receiver to see what’s on the air.';
   const ago = s => { const t = (now - s.seen) / 1000; return t < 10 ? 'now' : t < 60 ? '<1 min ago' : `${Math.round(t / 60)} min ago`; };
-  const html = list.length ? list.map(s => `<li><button data-k="${s.key}" class="${Math.abs(st.tune - s.tune) < 400 ? 'on' : ''}">
+  const html = list.length ? list.map(s => `<li${logOn ? ' class="lg"' : ''}><button data-k="${s.key}" class="${Math.abs(st.tune - s.tune) < 400 ? 'on' : ''}">
       <span class="sf">${fmtK(s.tune)}<small>kHz</small></span>
       <span class="st"><b>${s.type} · ${s.mode.toUpperCase()}${s.heardAt && now - s.heardAt < 600e3 ? ' <em class="heard">voice heard</em>' : s.quietAt && now - s.quietAt < 600e3 ? ' <em class="quiet">quiet just now</em>' : ''}${s.notVoice ? ' <em class="quiet">steady signal, not speech</em>' : ''}</b><i>${s.band || 'Outside the usual bands'} · ${(s.width / 1000).toFixed(1)} kHz wide</i></span>
       <span class="mt" title="${s.snr} dB above the noise"><i style="width:${Math.min(100, s.snr * 2.5)}%"></i></span>
-      <span class="ag">${s.snr} dB · ${ago(s)}</span></button></li>`).join('')
+      <span class="ag">${s.snr} dB · ${ago(s)}</span></button>${logOn ? `<button class="logsig" data-logk="${s.key}" aria-label="Log ${fmtK(s.tune)} kHz" title="Log it"${logSigned ? '' : ' aria-disabled="true"'}>${LOG_ICON}</button>` : ''}</li>`).join('')
     : `<li class="empty">${!liveReady && !found.size ? 'Nothing yet. Connect to a receiver first.'
       : found.size && !allKinds() ? `No ${KINDS.filter(k => showKinds.has(k[0])).map(k => k[1].toLowerCase()).join(' or ')} heard yet${+$('sigMin').value ? ' at this strength' : ''}.${strong.length ? ` <button class="btn showall" data-showall>Show all ${strong.length} here</button>` : ' Scan all bands to look further.'}`
       : found.size ? 'Nothing this strong yet. Lower the minimum strength to see fainter signals.'
@@ -847,6 +937,7 @@ function tuneToSignal(s) {
   focusOn(s.tune); showGhost(null);
 }
 $('sigList').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.logk !== undefined) { const s = found.get(+b.dataset.logk); if (s) logNow(s); return; }   // the row's log icon: log it, don't retune
   if (b.dataset.showall !== undefined) { showKinds = new Set(KINDS.map(K => K[0])); saveFilters(); renderSignals(true); updatePins(); return; }   // a remembered filter hid everything here
   const s = found.get(+b.dataset.k); if (!s) return;
   if (scan) endScan(); if (hunt) stopHunt();
@@ -905,7 +996,7 @@ async function findVoice() {
     status(`Listening for a voice on ${fmtK(s.tune)} kHz (${i + 1} of ${cands.length})…`);
     const r = await listenAt(me, s); if (hunt !== me || !r) return;
     const cur = found.get(s.key) || s;                                // the entry may have been re-measured meanwhile
-    if (r && r.voice) { cur.heardAt = Date.now(); delete cur.quietAt; hit('voice'); stopHunt(`Someone's talking on ${fmtK(s.tune)} kHz ${s.mode.toUpperCase()}. Tuned in; use ±.1 to fine-tune if it sounds high or low.`); return; }
+    if (r && r.voice) { cur.heardAt = Date.now(); delete cur.quietAt; hit('voice'); voiceAt = s.tune; stopHunt(`Someone's talking on ${fmtK(s.tune)} kHz ${s.mode.toUpperCase()}. Tuned in; use ±.1 to fine-tune if it sounds high or low.`); return; }
     cur.quietAt = Date.now();
     if (r && r.range < 3 && r.syllabic < .2 && r.voiced < .1 && r.spread > 300) cur.notVoice = Date.now();   // perfectly steady: a data signal, not a pause in a conversation
   }
@@ -919,7 +1010,7 @@ async function findVoice() {
     if (r.voice) {   // add it to the list so it can be found again
       p.d = wholeKhz(p.d, p.usb); s.tune = p.d; huntTuning = true; setTune(p.d); huntTuning = false;   // onto the round kHz it's most likely on (and tell the receiver)
       const f = p.usb ? p.d + 1500 : p.d - 1500;
-      hit('voice');
+      hit('voice'); voiceAt = p.d;
       found.set(++sigKey, { key: sigKey, f, width: 2400, snr: Math.round(p.m / 3), band: bandsAt(f).map(x => x[2]).join(' · '), group: null, seen: Date.now(),
         type: 'Voice (SSB)', mode: s.mode, tune: p.d, heardAt: Date.now() });
       stopHunt(`Someone's talking on ${fmtK(p.d)} kHz ${s.mode.toUpperCase()} (a weaker signal). Tuned in; use ±.1 to fine-tune if it sounds high or low.`); return; }
@@ -927,13 +1018,19 @@ async function findVoice() {
   stopHunt(`Listened to ${cands.length + spots.length} spot${cands.length + spots.length > 1 ? 's' : ''}: nobody talking right now. Conversations come and go; try again in a minute, or tune to another band.`);
 }
 let huntTuning = false;
-function setView(sig) {
-  sigOn = sig; try { localStorage.setItem('wr.view', sig ? 'sig' : 'wf'); } catch {} $('viewWf').setAttribute('aria-pressed', !sig); $('viewSig').setAttribute('aria-pressed', sig);
+function setView(v) {   // 'wf' | 'sig' | 'log' (true/false: Signals on or off)
+  if (v === true) v = 'sig'; else if (v === false) v = 'wf';
+  if (v === 'log' && !logOn) v = 'sig';
+  const sig = v === 'sig'; view = v; if (v !== 'log') radioView = v;
+  sigOn = sig; try { localStorage.setItem('wr.view', v); } catch {}
+  $('viewWf').setAttribute('aria-pressed', v === 'wf'); $('viewSig').setAttribute('aria-pressed', sig); $('viewLog').setAttribute('aria-pressed', v === 'log');
+  // Log takes the terrain's place: the radio keeps playing, but the 3D waterfall isn't drawn.
+  $('stage').hidden = v === 'log'; if (logOn) logSync();
   $('sigs').hidden = !sig; $('stage').classList.toggle('sigmode', sig); if (sig) { detFinalize(); renderSignals(true); }
   if (!sig) { showGhost(null); focusTo = 0; } updatePins(); resize();
 }
 $('sigBand').onchange = () => renderSignals(true);
-$('viewWf').onclick = () => setView(false); $('viewSig').onclick = () => setView(true);
+$('viewWf').onclick = () => setView('wf'); $('viewSig').onclick = () => setView('sig'); $('viewLog').onclick = () => setView('log');
 // Only re-detect when new rows came in: otherwise old rows would keep being reported as heard "now".
 setInterval(() => {
   // Watchdog: a scan step that hasn't moved on in 12 s (slowed timers, a stuck receiver) ends the scan.
@@ -1450,7 +1547,7 @@ function wfRow(d, flags) {
 const WF_SETTLE = 10;
 function kiwiOpen(origin, viaRelay, from, retry = 0) {
   if (!retry) { clearTimeout(retryTimer); retryTimer = null; }   // a new session replaces any pending reconnect
-  kiwiClose(); rxTop = 30e6; setSpan(st.lo, st.hi, 'connecting'); $('what').textContent = 'Connecting…'; wfWait = 'Connecting to the receiver…'; const me = session = {}; kiwiBw = 30e6; kiwiRate = 12000; wfFft = 1024; wfZmax = 14; wfTrust = true;
+  kiwiClose(); liveOrigin = origin; rxTop = 30e6; setSpan(st.lo, st.hi, 'connecting'); $('what').textContent = 'Connecting…'; wfWait = 'Connecting to the receiver…'; const me = session = {}; kiwiBw = 30e6; kiwiRate = 12000; wfFft = 1024; wfZmax = 14; wfTrust = true;
   if (!retry) found.clear();   // a new receiver hears a different band; a reconnect keeps what was found
   const seq = connectSeq, ts = Date.now(), wsBase = origin.replace(/^http/, 'ws'), name = current ? current.name : 'The receiver';
   const url = s => viaRelay ? `${RELAY}?target=${encodeURIComponent(`${wsBase}/kiwi/${ts}/${s}`)}` : `${wsBase}/kiwi/${ts}/${s}`;
@@ -1597,7 +1694,7 @@ $('connectHost').onclick = () => {
 $('mode').onchange = () => { flushAudio(); kiwiTune(); };
 initGlobe(); loadDir();
 // Signals sits beside the waterfall by default; the choice is remembered.
-{ let v = null; try { v = localStorage.getItem('wr.view'); } catch {} setView(v !== 'wf'); }
+{ let v = null; try { v = localStorage.getItem('wr.view'); } catch {} savedView = v; setView(v === 'wf' ? 'wf' : 'sig'); }   // Log comes back once the log book is set up
 // Loading indicators follow the app's state, so every path that starts or ends a wait is covered.
 function ring(id, frac, label) {   // a progress ring and percentage on a button, while its job runs
   const b = $(id); if (frac === null) { if (b.hasAttribute('aria-label')) { b.removeAttribute('aria-label'); delete b.dataset.label; } return; }
@@ -1627,7 +1724,7 @@ function syncNext() {
   $('fabConnect').classList.toggle('next', pick);
   document.body.classList.toggle('fabOn', !fab || pick); }
 function syncBusy() {
-  syncLanding(); syncNext();
+  syncLanding(); syncNext(); if (logOn) logSync();
   const tog = (id, on) => $(id).classList.toggle('busy', !!on);
   // Real progress only: a spot takes a fixed ~5.7 s to listen to; a scan step ends after 12 waterfall rows or 6 s.
   const hp = hunt && huntProg ? (huntMax = Math.max(huntMax, (huntProg.done + Math.min(1, (performance.now() - huntProg.t0) / 5700)) / huntProg.total)) : null;
@@ -1738,12 +1835,13 @@ const returnTo = (origin, path, metaOn) => origin + path + (metaOn ? '' : '?acco
 // Does the address carry what a magic link leaves after '#' (tokens or an error)?
 const hasLinkHash = hash => /(^#|&)(access_token|refresh_token|error|error_code)=/.test(String(hash || ''));
 /* ---------- end accounts (pure) ---------- */
-let account = null;   // the signed-in state, for the log book later: account.session, account.onChange(cb)
+let account = null, acctOn = false, acctDown = false;   // the signed-in state (account.session, account.onChange(cb)); the switch; sign-in unreachable
 {
   const meta = document.querySelector('meta[name=accounts]');
   let stored = null; try { stored = localStorage.getItem('wr.accounts'); } catch {}
   const sw = accountsSwitch(meta?.content, location.search, stored);
   if (sw.store !== undefined) try { sw.store ? localStorage.setItem('wr.accounts', sw.store) : localStorage.removeItem('wr.accounts'); } catch {}
+  acctOn = sw.on;
   if (sw.on) {
     const btn = $('acctBtn'), dlg = $('acctDlg'); btn.hidden = false;
     let step = 'email', sentTo = '', resendAt = 0, busy = false, msg = '', msgErr = false, unavailable = false;
@@ -1808,12 +1906,12 @@ let account = null;   // the signed-in state, for the log book later: account.se
     $('acctOut').onclick = async () => { busy = true; draw(); await account.signOut(); busy = false; step = 'email'; say(''); };
     draw();
     const s = document.createElement('script'); s.src = './vendor/supabase.js'; s.async = true;
-    s.onerror = () => { tidy(); unavailable = true; draw(); console.error('[accounts] supabase.js failed to load'); };
+    s.onerror = () => { tidy(); unavailable = acctDown = true; draw(); logAuth(null); console.error('[accounts] supabase.js failed to load'); };
     s.onload = async () => {
       let sb = null; try { sb = window.supabase.createClient(meta.dataset.url, meta.dataset.key); } catch (e) { console.error('[accounts]', e); }
-      if (!sb) { tidy(); unavailable = true; return draw(); }
+      if (!sb) { tidy(); unavailable = acctDown = true; logAuth(null); return draw(); }
       account = makeAuth(sb, back); account.onChange(draw);
-      await account.init();
+      await account.init(); logAttach(sb, account);   // after init, so the log book's first word is the real sign-in state
       // A magic link lands here with the session (or an error) after '#': take it, then tidy the address bar.
       tidy();
       if (hashMsg && !account.session) { say(hashMsg, true); dlg.showModal(); }
@@ -1822,16 +1920,355 @@ let account = null;   // the signed-in state, for the log book later: account.se
   } else if (hasLinkHash(location.hash)) history.replaceState(null, '', location.pathname + location.search);   // a sign-in link opened with sign-in off: don't leave tokens in the address bar
 }
 
+/* ---------- log book ---------- */
+// What a signed-in listener heard, kept in their lmnop.games account (the skydial_log table, in the same Supabase
+// project as sign-in; row security there means each account only ever sees its own rows). Pure parts first
+// (unit-tested), the page glue after. Behind the accounts switch: with it off, none of this shows or runs.
+const LOG_MODES = ['am', 'usb', 'lsb', 'cw'];
+const LOG_MINE = ['station', 'language', 'rating', 'sinpo', 'notes'];   // the listener's fields: the only ones an edit changes
+const LOG_COLS = ['id', 'heard_at', 'freq_hz', 'mode', 'band', 'kind', 'snr_db', 'rx_origin', 'rx_name', 'rx_loc', 'rx_lat', 'rx_lon', ...LOG_MINE];
+const LOG_MAX = { band: 80, kind: 60, rx_origin: 300, rx_name: 200, rx_loc: 200, station: 100, language: 100, notes: 500 };   // as the table's checks
+const LOG_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM9 3v18M12 8h3M12 12h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+const sinpoOk = v => typeof v === 'string' && /^[1-5]{5}$/.test(v);
+const logText = (v, k) => { const t = typeof v === 'string' ? v.trim().slice(0, LOG_MAX[k]) : ''; return t || null; };
+const logNum = (v, lo, hi) => v !== null && v !== '' && Number.isFinite(+v) && +v >= lo && +v <= hi ? +v : null;
+const logPick = (o, keys) => { const r = {}; for (const k of keys) if (k in o) r[k] = o[k]; return r; };
+function newLogId() {   // a v4 UUID, made at the tap: a retried save can never become a second entry
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;
+  const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+// The signal under the dial: the strongest found one whose width covers the dial, seen in the last 2 minutes.
+function signalAt(sigs, tune, now) {
+  let best = null;
+  for (const s of sigs) { if (!(now - s.seen <= 120e3)) continue;
+    if (Math.abs(s.f - tune) > Math.max(400, (s.width || 0) / 2) && Math.abs(s.tune - tune) > 400) continue;
+    if (!best || s.snr > best.snr) best = s; }
+  return best;
+}
+// A new entry from what the page knows at the tap. Nothing is guessed: no signal under the dial leaves kind and strength empty.
+function makeEntry({ id, now, tune, mode, band, sig, rx }) {
+  return { id, heard_at: new Date(now).toISOString(), freq_hz: Math.round(tune), mode: LOG_MODES.includes(mode) ? mode : 'am',
+    band: logText(band, 'band'), kind: sig ? logText(sig.notVoice ? 'Steady signal, not speech' : sig.type, 'kind') : null,
+    snr_db: sig ? logNum(Math.round(sig.snr), -50, 200) : null,
+    rx_origin: logText(rx.origin, 'rx_origin'), rx_name: logText(rx.name, 'rx_name'), rx_loc: logText(rx.loc, 'rx_loc'),
+    rx_lat: logNum(rx.lat, -90, 90), rx_lon: logNum(rx.lon, -180, 180),
+    station: null, language: null, rating: null, sinpo: null, notes: null };
+}
+// A row from the account, checked: anything malformed is dropped, text is cut to its limit, odd values are emptied.
+function cleanEntry(r) {
+  if (!r || typeof r.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(r.id) || !Number.isFinite(Date.parse(r.heard_at))) return null;
+  const f = logNum(r.freq_hz, 0, 40e6); if (f === null || !LOG_MODES.includes(r.mode)) return null;
+  const e = { id: r.id, heard_at: new Date(r.heard_at).toISOString(), freq_hz: Math.round(f), mode: r.mode };
+  for (const k of ['band', 'kind', 'rx_origin', 'rx_name', 'rx_loc', 'station', 'language', 'notes']) e[k] = logText(r[k], k);
+  e.snr_db = logNum(r.snr_db, -50, 200); e.rx_lat = logNum(r.rx_lat, -90, 90); e.rx_lon = logNum(r.rx_lon, -180, 180);
+  e.rating = Number.isInteger(r.rating) && r.rating >= 1 && r.rating <= 5 ? r.rating : null;
+  e.sinpo = sinpoOk(r.sinpo) ? r.sinpo : null;
+  return e;
+}
+// A second tap within 10 s on the same receiver, mode and frequency (within 100 Hz) means "that one", not a new entry.
+const isDup = (prev, e) => !!prev && prev.rx_origin === e.rx_origin && prev.mode === e.mode && Math.abs(prev.freq_hz - e.freq_hz) <= 100
+  && Date.parse(e.heard_at) - Date.parse(prev.heard_at) >= 0 && Date.parse(e.heard_at) - Date.parse(prev.heard_at) < 10e3;
+const logBand = e => (e.band || '').split(' · ')[0] || 'Outside the usual bands';
+const byNewest = (a, b) => Date.parse(b.heard_at) - Date.parse(a.heard_at);
+const logFilter = (entries, f) => entries.filter(e => (!f.band || logBand(e) === f.band) && (!f.rx || e.rx_origin === f.rx) && (!f.notes || !!(e.notes || '').trim()));
+function logTotals(entries) {
+  const n = entries.length, b = new Set(entries.map(logBand)).size, r = new Set(entries.map(e => e.rx_origin || '')).size;
+  const p = (k, w) => `${k.toLocaleString()} ${w}${k === 1 ? '' : 's'}`;
+  return n ? `${p(n, 'entry').replace('entrys', 'entries')} · ${p(b, 'band')} · ${p(r, 'receiver')}` : '';
+}
+// Saves wait in a small queue (kept in the browser) until the account has them. One op per entry: an edit folds into a
+// waiting add or edit; anything else replaces what was waiting (an add after a delete is Undo; a delete after an add
+// still goes out, in case the add did arrive before the connection dropped).
+const opId = o => o.t === 'add' ? o.e.id : o.id;
+function queuePut(q, op) {
+  const i = q.findIndex(o => opId(o) === opId(op)), prev = i < 0 ? null : q[i], rest = q.filter((_, k) => k !== i);
+  if (prev && op.t === 'edit' && prev.t === 'add') return [...rest, { t: 'add', e: { ...prev.e, ...logPick(op.f, LOG_MINE) } }];
+  if (prev && op.t === 'edit' && prev.t === 'edit') return [...rest, { t: 'edit', id: op.id, f: { ...prev.f, ...op.f } }];
+  return [...rest, op];
+}
+// The account's rows with what's still waiting in the queue laid over them, newest first.
+function logMerge(rows, q) {
+  const m = new Map(rows.map(e => [e.id, e]));
+  for (const o of q) {
+    if (o.t === 'add') m.set(o.e.id, { ...(m.get(o.e.id) || {}), ...o.e });
+    else if (o.t === 'edit') { if (m.has(o.id)) m.set(o.id, { ...m.get(o.id), ...logPick(o.f, LOG_MINE) }); }
+    else m.delete(o.id);
+  }
+  return [...m.values()].sort(byNewest);
+}
+// CSV for a spreadsheet: UTF-8 marker for Excel, standard quoting, and text that could start a formula gets an apostrophe
+// (receiver names come from a public directory, so a hostile one mustn't run anything).
+const CSV_COLS = ['heard_at_utc', 'freq_khz', 'mode', 'band', 'kind', 'snr_db', 'receiver', 'receiver_address', 'rx_lat', 'rx_lon', 'station', 'language', 'rating', 'sinpo', 'notes'];
+function logCsv(entries) {
+  const txt = v => { if (v === null || v === undefined) return ''; let t = String(v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return t; };
+  const q = t => /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  const num = v => v === null || v === undefined ? '' : String(v);
+  const rows = entries.map(e => [e.heard_at.slice(0, 19).replace('T', ' '), (e.freq_hz / 1000).toFixed(2), e.mode, txt(e.band), txt(e.kind), num(e.snr_db),
+    txt(e.rx_name), txt(e.rx_origin), num(e.rx_lat), num(e.rx_lon), txt(e.station), txt(e.language), num(e.rating), num(e.sinpo), txt(e.notes)].map(q).join(','));
+  return '﻿' + [CSV_COLS.join(','), ...rows].join('\r\n') + '\r\n';
+}
+// Is it worth trying again later (no connection, a server hiccup, a sign-in being refreshed), or is it a plain no?
+const logRetryable = r => !r.status || r.status >= 500 || r.status === 401 || r.status === 408 || r.status === 429;
+function logErrMsg(err) {
+  const m = String(err?.message || err || ''), h = err?.hint || '';
+  if (h === 'log_full' || /entry limit/i.test(m)) return 'Your log is full (10,000 entries). Export it as CSV and delete old entries to make room.';
+  if (h === 'log_rate' || /a minute/i.test(m)) return 'That’s more than 60 entries in a minute. Wait a moment, then log it again.';
+  return m ? `Couldn’t save to your log: ${m}` : 'Couldn’t save to your log. Try again.';
+}
+// Reads and writes the account's log through a Supabase client. Every call resolves to { ok, data } or { error, retry }.
+// The page never sends user_id: the table fills it in from the session. An add that arrives twice (a retry after a
+// lost reply, or Undo of a delete that never reached the account) is a duplicate: its listener fields are written instead.
+function makeLogStore(sb) {
+  const T = () => sb.from('skydial_log');
+  const run = async f => { try { const r = await f(); return r.error ? { error: r.error, status: r.status, retry: logRetryable(r) } : { ok: true, data: r.data }; }
+    catch (e) { return { error: { message: String(e?.message || e) }, status: 0, retry: true }; } };
+  const edit = (id, f) => run(() => T().update(logPick(f, LOG_MINE)).eq('id', id));
+  return {
+    async list() {
+      const out = [];
+      for (let from = 0; from < 10000; from += 1000) {
+        const r = await run(() => T().select(LOG_COLS.join(',')).order('heard_at', { ascending: false }).range(from, from + 999));
+        if (r.error) return r;
+        out.push(...(r.data || [])); if ((r.data || []).length < 1000) break;
+      }
+      return { ok: true, data: out.map(cleanEntry).filter(Boolean) };
+    },
+    async add(e) { const r = await run(() => T().insert(logPick(e, LOG_COLS))); return r.error?.code === '23505' ? edit(e.id, e) : r; },
+    edit,
+    remove: id => run(() => T().delete().eq('id', id)),
+  };
+}
+/* ---------- end log book (pure) ---------- */
+const LOG = { db: null, uid: null, ready: false, entries: null, loading: false, err: '', shown: 200, filt: { band: '', rx: '', notes: false },
+  q: [], flushing: false, offline: false, retryT: null, last: null, edit: null, editT: null, undo: null, landOpen: false, html: '' };
+const qKey = uid => 'wr.logq:' + uid;
+function logAttach(sb, acct) { LOG.db = makeLogStore(sb); acct.onChange(logAuth); }
+// Signing in loads the log; signing out hides it and forgets anything still waiting to be sent from this browser.
+function logAuth(s) {
+  if (!logOn) return;
+  const uid = s?.user?.id || null, first = !LOG.ready; LOG.ready = true;
+  if (uid === LOG.uid && !first) return;
+  if (LOG.uid && LOG.uid !== uid) try { localStorage.removeItem(qKey(LOG.uid)); } catch {}
+  clearTimeout(LOG.retryT); clearTimeout(LOG.editT); LOG.edit = null; if ($('logEntry').open) $('logEntry').close();
+  Object.assign(LOG, { uid, entries: null, err: '', q: [], last: null, undo: null, shown: 200, offline: false, html: '' }); logSigned = !!uid;
+  if (uid) { try { const q = JSON.parse(localStorage.getItem(qKey(uid)) || '[]'); if (Array.isArray(q)) LOG.q = q.filter(o => o && (o.t === 'add' ? o.e?.id : o.id)); } catch {}
+    logLoad(); logFlush(); }
+  else LOG.landOpen = false;
+  logRender(); logSync(); renderSignals(true);
+}
+async function logLoad() {
+  const uid = LOG.uid; if (!uid || !LOG.db || LOG.loading) return;
+  LOG.loading = true; LOG.err = ''; logRender();
+  const r = await LOG.db.list(); LOG.loading = false; if (uid !== LOG.uid) return;
+  if (r.error) LOG.err = r.retry ? 'Couldn’t reach your account to load the log. Check your connection.' : `Couldn’t load your log: ${r.error.message}`;
+  else LOG.entries = logMerge(r.data, LOG.q);
+  logRender(); logSync();
+}
+const logFind = id => LOG.entries?.find(e => e.id === id) || LOG.q.find(o => o.t === 'add' && o.e.id === id)?.e || null;
+function logQueue(op) { LOG.q = queuePut(LOG.q, op); qSave(); logFlush(); }
+function qSave() { if (!LOG.uid) return; try { LOG.q.length ? localStorage.setItem(qKey(LOG.uid), JSON.stringify(LOG.q)) : localStorage.removeItem(qKey(LOG.uid)); } catch {} }
+// Send what's waiting, oldest first. No connection: keep it and try again in 15 s, or as soon as the browser is back online.
+async function logFlush() {
+  if (LOG.flushing || !LOG.db || !LOG.uid || !LOG.q.length) return;
+  LOG.flushing = true; clearTimeout(LOG.retryT); const uid = LOG.uid;
+  try {
+    while (LOG.q.length && uid === LOG.uid) {
+      const op = LOG.q[0];
+      const r = op.t === 'add' ? await LOG.db.add(op.e) : op.t === 'edit' ? await LOG.db.edit(op.id, op.f) : await LOG.db.remove(op.id);
+      if (uid !== LOG.uid) return;
+      if (r.error && r.retry) {
+        if (!LOG.offline) { LOG.offline = true; logNote('Couldn’t reach your account. Your log is kept in this browser for now and will be saved when the connection is back.', { err: true, ms: 9000 }); }
+        LOG.retryT = setTimeout(logFlush, 15e3); return; }
+      LOG.offline = false;
+      LOG.q = LOG.q.filter(o => o !== op); qSave();   // an op changed while it was on its way (an edit folded into it) stays, and goes again
+      if (r.error) { console.error('[log]', r.error);
+        if (op.t === 'add' && !LOG.q.some(o => opId(o) === op.e.id) && LOG.entries) LOG.entries = LOG.entries.filter(e => e.id !== op.e.id);
+        logNote(esc(logErrMsg(r.error)), { err: true, ms: 9000 }); }
+    }
+  } finally { LOG.flushing = false; logRender(); }
+}
+addEventListener('online', () => { if (logOn) logFlush(); });
+// The small note at the bottom: "Logged … · Add details", "Deleted · Undo", or why the log book can't be used yet.
+let logNoteT = null;
+function logNote(html, { err = false, ms = 6000 } = {}) {
+  const n = $('logNote'); n.innerHTML = html; n.classList.toggle('err', err); n.hidden = false; $('toast').hidden = true;
+  clearTimeout(logNoteT); logNoteT = setTimeout(() => { n.hidden = true; }, ms);
+}
+const GATE = 'Create a free lmnop.games account to use the log book.';
+function gateText() {
+  return acctDown ? 'Sign-in is unavailable right now, so the log book can’t open. The radio works as usual.'
+    : !LOG.ready ? 'Sign-in is still loading. Try again in a moment.' : GATE;
+}
+function logGateNote() { logNote(esc(gateText()) + (LOG.ready && !acctDown ? ' <button class="btn main" data-act="signin">Sign in</button>' : ''), { ms: 9000 }); }
+$('logNote').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  const act = b.dataset.act; $('logNote').hidden = true;
+  if (act === 'signin') $('acctBtn').click();
+  else if (act === 'details') { const x = logFind(b.dataset.id); if (x) logOpen(x); }
+  else if (act === 'undo' && LOG.undo) { const { e, i } = LOG.undo; LOG.undo = null;
+    if (LOG.entries && !LOG.entries.some(x => x.id === e.id)) LOG.entries.splice(Math.min(i, LOG.entries.length), 0, e);
+    logQueue({ t: 'add', e }); logRender(); logSync(); }
+};
+// Log it: what's under the dial now, or a Signals row's station (without retuning).
+function logNow(sig) {
+  if (!LOG.uid) return logGateNote();
+  if (!snd || !liveOrigin) return logNote('Connect to a receiver first.', { err: true });
+  const now = Date.now(), tune = sig ? sig.tune : st.tune, mode = sig ? sig.mode : $('mode').value;
+  const rx = current && current.origin === liveOrigin ? current : { origin: liveOrigin, name: hostOf(liveOrigin) };
+  const e = makeEntry({ id: newLogId(), now, tune, mode, band: bandsAt(tune).map(b => b[2]).join(' · '), sig: sig || signalAt(found.values(), tune, now), rx });
+  if (isDup(LOG.last, e)) { const prev = logFind(LOG.last.id); if (prev) return logOpen(prev); }
+  LOG.last = e; if (LOG.entries) LOG.entries.unshift(e);
+  logQueue({ t: 'add', e });
+  if (!sig) for (const id of ['logIt', 'fabLog', 'logVoice']) { const b = $(id); b.classList.add('done'); setTimeout(() => b.classList.remove('done'), 1500); }
+  logNote(`Logged ${fmt(e.freq_hz)} kHz ${e.mode.toUpperCase()} <button class="btn" data-act="details" data-id="${esc(e.id)}">Add details</button>`);
+  logRender(); logSync();
+}
+for (const id of ['logIt', 'fabLog', 'logVoice']) $(id).onclick = () => logNow();
+// Which buttons show: Log it while a receiver is live (greyed, but still tappable, when signed out), the Log view in its
+// place, and on the landing page a "Your log (n)" link that opens the log without connecting.
+function logSync() {
+  const live = !!snd && $('what').textContent.startsWith('Live'), off = String(!LOG.uid);
+  for (const id of ['logIt', 'fabLog']) { $(id).hidden = !live; if ($(id).getAttribute('aria-disabled') !== off) $(id).setAttribute('aria-disabled', off); }
+  $('logVoice').hidden = !(live && voiceAt !== null && Math.abs(st.tune - voiceAt) < 50); $('logVoice').setAttribute('aria-disabled', off);
+  const n = LOG.entries?.length || 0, t = `Your log (${n.toLocaleString()})`;
+  $('logLand').hidden = !(LOG.uid && n); if ($('logLand').textContent !== t) $('logLand').textContent = t;
+  if (!landing) LOG.landOpen = false;
+  const show = landing ? LOG.landOpen : view === 'log', was = !$('logPanel').hidden;
+  $('logPanel').hidden = !show; $('logClose').hidden = !landing;
+  if (show && !was) { if (LOG.uid && !LOG.entries && !LOG.err) logLoad(); LOG.html = ''; logRender(); }
+}
+$('logLand').onclick = () => { LOG.landOpen = true; if (LOG.err) logLoad(); logSync(); $('logPanel').scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }); };
+$('logClose').onclick = () => { LOG.landOpen = false; logSync(); };
+const whenLocal = iso => { const d = new Date(iso), y = d.getFullYear() !== new Date().getFullYear();
+  return d.toLocaleString(undefined, { day: 'numeric', month: 'short', ...(y && { year: 'numeric' }), hour: '2-digit', minute: '2-digit' }); };
+const starText = n => n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '';
+function logRender() {
+  if (!logOn || $('logPanel').hidden) return;
+  const all = LOG.entries || [], f = LOG.filt, signed = !!LOG.uid, ok = signed && !!LOG.entries;
+  $('logGate').hidden = signed; $('logCtl').hidden = !ok || !all.length; $('logCsv').hidden = !ok || !all.length;
+  if (!signed) { const h = `<p>${esc(gateText())}</p>${LOG.ready && !acctDown ? '<button class="btn main" data-act="signin">Sign in</button>' : ''}`;
+    if ($('logGate').dataset.html !== h) { $('logGate').dataset.html = h; $('logGate').innerHTML = h; } }
+  $('logTotals').textContent = ok ? logTotals(all) || 'Nothing logged yet.' : signed ? '' : 'Saved to your free lmnop.games account.';
+  // Filter menus from your own entries, busiest first.
+  const count = (key, name) => { const m = new Map(); for (const e of all) { const k = key(e); const c = m.get(k) || [name(e), 0]; c[1]++; m.set(k, c); } return [...m].sort((a, b) => b[1][1] - a[1][1]); };
+  const bands = count(logBand, logBand), rxs = count(e => e.rx_origin || '', e => e.rx_name || hostOf(e.rx_origin || '') || 'Unknown receiver');
+  if (f.band && !bands.some(b => b[0] === f.band)) f.band = ''; if (f.rx && !rxs.some(r => r[0] === f.rx)) f.rx = '';
+  const opt = (v, label, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(label)}</option>`;
+  const bh = opt('', 'All bands', !f.band) + bands.map(([k, [n, c]]) => opt(k, `${n} (${c})`, k === f.band)).join('');
+  const rh = opt('', 'All receivers', !f.rx) + rxs.map(([k, [n, c]]) => opt(k, `${n} (${c})`, k === f.rx)).join('');
+  for (const [id, h] of [['logBand', bh], ['logRx', rh]]) if ($(id).dataset.html !== h && document.activeElement !== $(id)) { $(id).dataset.html = h; $(id).innerHTML = h; }
+  $('logNotes').checked = f.notes;
+  const list = logFilter(all, f), filtered = f.band || f.rx || f.notes;
+  $('logCount').textContent = filtered ? `${list.length.toLocaleString()} of ${all.length.toLocaleString()}` : '';
+  const waiting = new Set(LOG.q.map(opId));
+  const row = e => `<li><button data-id="${esc(e.id)}"><span class="lt">${esc(whenLocal(e.heard_at))}${waiting.has(e.id) ? ' <span class="pend">· not saved yet</span>' : ''}</span>
+    <span class="lf">${fmt(e.freq_hz)}<small>kHz ${e.mode.toUpperCase()}</small></span>
+    <span class="ls"><b>${esc(e.station || e.kind || 'Signal')}</b><i>${esc([e.language, e.rx_name || hostOf(e.rx_origin || ''), e.notes].filter(Boolean).join(' · '))}</i></span>
+    <span class="lr">${e.rating ? `<span role="img" aria-label="${e.rating} of 5 stars">${starText(e.rating)}</span>` : ''}${e.sinpo ? `<small>SINPO ${e.sinpo}</small>` : ''}</span></button></li>`;
+  const html = !signed ? '' : LOG.err && !LOG.entries ? `<li class="empty">${esc(LOG.err)} <button class="btn" data-act="reload">Try again</button></li>`
+    : !LOG.entries ? '<li class="empty"><span class="spin"></span>Loading your log…</li>'
+    : !all.length ? '<li class="empty">Nothing logged yet. Connect to a receiver and tap Log it to save what you’re hearing.</li>'
+    : !list.length ? '<li class="empty">No entries match these filters.</li>'
+    : list.slice(0, LOG.shown).map(row).join('');
+  if (html !== LOG.html) { LOG.html = html; swapHtml($('logList'), html, 'data-id'); }
+  $('logMore').hidden = !(signed && list.length > LOG.shown);
+}
+$('logGate').onclick = e => { if (e.target.closest('[data-act=signin]')) $('acctBtn').click(); };
+$('logList').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.act === 'reload') return logLoad();
+  const x = logFind(b.dataset.id); if (x) logOpen(x); };
+$('logMore').onclick = () => { LOG.shown += 200; logRender(); };
+function logFilterSave() { try { localStorage.setItem('wr.logFilter', JSON.stringify(LOG.filt)); } catch {} LOG.shown = 200; logRender(); }
+$('logBand').onchange = () => { LOG.filt.band = $('logBand').value; logFilterSave(); };
+$('logRx').onchange = () => { LOG.filt.rx = $('logRx').value; logFilterSave(); };
+$('logNotes').onchange = () => { LOG.filt.notes = $('logNotes').checked; logFilterSave(); };
+$('logCsv').onclick = () => {
+  const list = logFilter(LOG.entries || [], LOG.filt); if (!list.length) return logNote('Nothing to export yet.');
+  const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([logCsv(list)], { type: 'text/csv;charset=utf-8' }));
+  a.download = `skydial-log-${day}.csv`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30e3);
+};
+// The entry editor: what was recorded at the top (fixed), then the listener's fields, saved a moment after each change.
+let leRating = null;
+function logOpen(e) {
+  const dlg = $('logEntry'); LOG.edit = e.id; clearTimeout(LOG.editT);
+  const d = new Date(e.heard_at), utc = e.heard_at.slice(11, 16) + ' UTC';
+  const rec = [['When', `${d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} (${utc})`], ['Frequency', `${fmt(e.freq_hz)} kHz ${e.mode.toUpperCase()}`],
+    ['Band', e.band], ['Sounded like', e.kind], ['Strength', e.snr_db !== null ? `${e.snr_db} dB above the noise` : null],
+    ['Receiver', [e.rx_name, e.rx_loc].filter(Boolean).join(' · ') || null], ['Address', e.rx_origin]].filter(r => r[1]);
+  $('leRec').innerHTML = rec.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+  $('leStation').value = e.station || ''; $('leLang').value = e.language || ''; $('leNotes').value = e.notes || '';
+  leRating = e.rating || null; leStars();
+  const sp = (e.sinpo || '').split(''); for (const s of $('logEntry').querySelectorAll('.sinpo select')) s.value = sp[+s.dataset.i] || '';
+  $('leSinpoBox').open = !!e.sinpo; leCount();
+  const langs = [...new Set((LOG.entries || []).map(x => x.language).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  $('leLangs').innerHTML = langs.map(l => `<option value="${esc(l)}"></option>`).join('');
+  $('leGo').disabled = !e.rx_origin;
+  if (!dlg.open) dlg.showModal();
+}
+function leStars() { for (const b of $('leStars').children) b.setAttribute('aria-pressed', String(!!leRating && +b.dataset.n <= leRating)); }
+function leCount() { $('leCnt').textContent = `${$('leNotes').value.length} / 500`; }
+function leFields() {
+  const sp = [...$('logEntry').querySelectorAll('.sinpo select')].map(s => s.value).join('');
+  return { station: logText($('leStation').value, 'station'), language: logText($('leLang').value, 'language'), rating: leRating,
+    sinpo: sinpoOk(sp) ? sp : null, notes: logText($('leNotes').value, 'notes') };
+}
+// Save now what the editor holds (also on close): onto the entry on screen, and into the queue for the account.
+function leSave() {
+  clearTimeout(LOG.editT); LOG.editT = null; const id = LOG.edit; if (!id) return;
+  const e = logFind(id); if (!e) return; const f = leFields();
+  if (LOG_MINE.every(k => (e[k] ?? null) === f[k])) return;
+  Object.assign(e, f); logQueue({ t: 'edit', id, f }); logRender();
+}
+const leSoon = () => { clearTimeout(LOG.editT); LOG.editT = setTimeout(leSave, 700); };
+for (const id of ['leStation', 'leLang', 'leNotes']) $(id).addEventListener('input', () => { if (id === 'leNotes') leCount(); leSoon(); });
+$('logEntry').querySelector('.sinpo').addEventListener('change', leSoon);
+$('leStars').onclick = e => { const b = e.target.closest('button'); if (!b) return; const n = +b.dataset.n; leRating = leRating === n ? null : n; leStars(); leSoon(); };
+$('logEntry').addEventListener('close', () => { leSave(); LOG.edit = null; });
+$('logEntry').addEventListener('click', e => { if (e.target === $('logEntry')) $('logEntry').close(); });   // a tap on the backdrop
+$('leClose').onclick = $('leDone').onclick = () => $('logEntry').close();
+$('leDel').onclick = () => {
+  const id = LOG.edit, e = logFind(id); if (!e) return;
+  $('logEntry').close(); const i = LOG.entries ? LOG.entries.findIndex(x => x.id === id) : 0;
+  if (LOG.entries) LOG.entries = LOG.entries.filter(x => x.id !== id);
+  if (LOG.last?.id === id) LOG.last = null;
+  LOG.undo = { e, i: Math.max(0, i) }; logQueue({ t: 'del', id });
+  logNote('Deleted. <button class="btn" data-act="undo">Undo</button>', { ms: 8000 }); logRender(); logSync();
+};
+// Go back there: the same receiver, frequency and mode, through the normal connect path (free-slot check, the receiver
+// owner's "no apps" setting, relay rules, fallback), so owners' limits are respected as always.
+$('leGo').onclick = () => { const e = logFind(LOG.edit); if (!e || !e.rx_origin) return; $('logEntry').close(); goBack(e); };
+function goBack(e) {
+  if (hunt) stopHunt(); if (scan) endScan();
+  LOG.landOpen = false; if (view === 'log') setView(radioView);
+  $('mode').value = e.mode;
+  if (snd && liveOrigin === e.rx_origin) { flushAudio(); setTune(e.freq_hz); focusOn(e.freq_hz); return status(`Back on ${fmt(e.freq_hz)} kHz ${e.mode.toUpperCase()}.`); }
+  setTune(e.freq_hz, true);   // the dial first; the receiver is told once it's connected
+  const known = RX.find(r => r.origin === e.rx_origin);
+  if (known) { select(known, true); connectRx(known, false); }
+  else {   // no longer in the directory: try its saved address, like Connect by address
+    $('host').value = e.rx_origin; connectSeq++; checking = false; current = null; tried = new Set(); fallbackNote = ''; drops = [];
+    ensureAudio(); kiwiOpen(e.rx_origin, false, null); }
+}
+if (acctOn) {
+  logOn = true; $('viewLog').hidden = false; $('fabLog').innerHTML = LOG_ICON; document.body.classList.add('logon');
+  try { const f = JSON.parse(localStorage.getItem('wr.logFilter') || 'null'); if (f && typeof f === 'object') LOG.filt = { band: String(f.band || ''), rx: String(f.rx || ''), notes: !!f.notes }; } catch {}
+  if (savedView === 'log') setView('log'); else renderSignals(true);
+  logSync(); logRender();
+}
+
 /* ---------- loop ---------- */
 setTune(st.tune, true);
 renderer.setAnimationLoop(() => {
-  if (!document.body.classList.contains('landing')) { stepFocus(); controls.update(); renderer.render(scene, camera); }   // the terrain is hidden on the landing view
+  if (!document.body.classList.contains('landing') && view !== 'log') { stepFocus(); controls.update(); renderer.render(scene, camera); }   // the terrain is hidden on the landing view
   renderGlobe();
 });
 }
 </script>
 <div id="miniBar" hidden role="group" aria-label="Listen and tune">
   <button class="btn main" id="fabListen" aria-pressed="false">▶ Listen</button>
+  <button class="btn logit" id="fabLog" hidden aria-label="Log it" title="Log it"></button>
   <button class="btn" data-step="-1" aria-label="Down 1 kHz">−1k</button><button class="btn" data-step="-0.1" aria-label="Down 0.1 kHz">−.1</button>
   <input id="miniFreq" inputmode="decimal" size="8" aria-label="Frequency in kHz">
   <button class="btn" data-step="0.1" aria-label="Up 0.1 kHz">+.1</button><button class="btn" data-step="1" aria-label="Up 1 kHz">+1k</button>
@@ -1857,6 +2294,18 @@ renderer.setAnimationLoop(() => {
   </div>
   <div id="acctCaptcha"></div>
   <p id="acctMsg" role="status" aria-live="polite" hidden></p>
+</dialog>
+<div id="logNote" hidden role="status" aria-live="polite"></div>
+<dialog id="logEntry" aria-labelledby="leTitle">
+  <div class="dlghead"><h2 id="leTitle">Log entry</h2><button class="btn x" id="leClose" aria-label="Close">×</button></div>
+  <dl class="rec" id="leRec"></dl>
+  <label class="f">Station or callsign <input id="leStation" maxlength="100" autocomplete="off"></label>
+  <label class="f">Language <input id="leLang" maxlength="100" list="leLangs" autocomplete="off"></label><datalist id="leLangs"></datalist>
+  <div class="f"><span id="leRateLbl">Rating</span><div class="stars" id="leStars" role="group" aria-labelledby="leRateLbl"><button type="button" data-n="1" aria-pressed="false" aria-label="1 star">★</button><button type="button" data-n="2" aria-pressed="false" aria-label="2 stars">★</button><button type="button" data-n="3" aria-pressed="false" aria-label="3 stars">★</button><button type="button" data-n="4" aria-pressed="false" aria-label="4 stars">★</button><button type="button" data-n="5" aria-pressed="false" aria-label="5 stars">★</button></div></div>
+  <details id="leSinpoBox"><summary>SINPO</summary><p>Signal, Interference, Noise, Propagation and Overall, each 1 (bad) to 5 (good). Saved once all five are set.</p>
+    <div class="sinpo"><label title="Signal">S<select data-i="0" aria-label="Signal"><option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><label title="Interference">I<select data-i="1" aria-label="Interference"><option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><label title="Noise">N<select data-i="2" aria-label="Noise"><option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><label title="Propagation">P<select data-i="3" aria-label="Propagation"><option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><label title="Overall">O<select data-i="4" aria-label="Overall"><option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label></div></details>
+  <label class="f">Notes <textarea id="leNotes" maxlength="500"></textarea><span class="cnt" id="leCnt" aria-live="polite">0 / 500</span></label>
+  <div class="row"><button class="btn" type="button" id="leGo">Go back there</button><button class="btn" type="button" id="leDel">Delete</button><button class="btn main" type="button" id="leDone">Done</button></div>
 </dialog>
 </body>
 </html>
