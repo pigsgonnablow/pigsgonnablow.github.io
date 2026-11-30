@@ -7,7 +7,7 @@
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
 <!-- Sign-in (Supabase, shared with Pigs Gonna Blow). The address and publishable key are public by design; row security protects the data. -->
 <meta name="accounts" content="off" data-url="https://ljnshaoruygijgtcokwv.supabase.co" data-key="sb_publishable_N0dbDj1DwnHrluNRyDE6TQ_ReKaYogG" data-captcha="0x4AAAAAAGZ8aKUfrxVESyl0">
-<meta name="app-version" content="1.14.6" data-date="2026-11-30">
+<meta name="app-version" content="1.14.7" data-date="2026-11-30">
 <title>SkyDial</title>
 <meta name="description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c151d'/%3E%3Cpath d='M6 46 L18 46 L22 30 L26 46 L32 46 L36 14 L40 46 L46 46 L50 34 L54 46 L58 46' fill='none' stroke='%232fb8a8' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='14' r='4' fill='%23ff7a59'/%3E%3C/svg%3E">
@@ -120,9 +120,11 @@ label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;ga
 .legend{position:absolute;left:12px;top:10px;display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);pointer-events:none}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 .dirnote{position:absolute;left:12px;bottom:8px;right:12px;margin:0;font-size:13px;color:var(--mute);pointer-events:none}
-.livecount{position:absolute;left:12px;bottom:34px;margin:0;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:#0c151dcc;font-size:13px;color:var(--ink);pointer-events:none}
+.livecount{display:inline-flex;align-items:center;gap:7px;margin:10px 0 0;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:#0c151d;font-size:14px;color:var(--ink)}
 .livecount[hidden]{display:none}
-.livecount i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--teal);margin-right:7px;vertical-align:1px;box-shadow:0 0 0 3px #2fb8a833}
+.livecount i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 3px #2fb8a833}
+.livecount span{color:var(--mute)}
+.livecount b{font-weight:600;color:var(--ink)}
 .cardtxt #rxLive{color:var(--teal)}
 .row.tight{gap:16px}
 .rxlist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;max-height:340px;overflow-y:auto}
@@ -305,6 +307,7 @@ body.fabOn #logNote{bottom:calc(76px + env(safe-area-inset-bottom))}
 <header class="band"><div class="wrap">
   <div class="toprow"><h1>SkyDial</h1><div class="acts"><button class="btn" id="logHead" hidden>Log</button><button class="btn acct" id="acctBtn" hidden aria-haspopup="dialog">Sign in</button></div></div>
   <p class="sub"><span class="onland">Live radio from receivers around the world. Pick one on the globe or from the list to start listening.</span><span class="onlive">The radio band as a 3D landscape. Every ridge is a signal; tap one to tune in and hear it.</span></p>
+  <p class="livecount" id="liveCount" hidden><i></i><span id="liveNum"></span></p>
 </div></header>
 
 <div class="stage" id="stage">
@@ -356,7 +359,7 @@ body.fabOn #logNote{bottom:calc(76px + env(safe-area-inset-bottom))}
         <div class="gtip" id="gTip" hidden></div>
         <div class="legend"><span><i style="background:var(--teal)"></i>Free slots</span><span><i style="background:var(--gold)"></i>Last slot</span><span><i style="background:var(--coral)"></i>Full</span></div>
         <p class="dirnote" id="dirNote">Loading receivers…</p>
-        <p class="livecount" id="liveCount" role="status" hidden><i></i><span id="liveNum"></span></p></div>
+</div>
       <div class="side">
         <div class="row tight">
           <label><input type="checkbox" id="freeOnly" checked> Free slots only</label>
@@ -1084,6 +1087,11 @@ $('scanBtn').onclick = () => {
 /* ---------- receiver directory ---------- */
 const API = (document.querySelector('meta[name=radio-api]')?.content || '').replace(/\/+$/, '');
 const RELAY = (API || location.origin).replace(/^http/, 'ws') + '/kiwi-relay';
+// Signed in, the relay counts this listener against their lmnop.games account's bigger daily allowance. The sign-in
+// token rides along as a WebSocket subprotocol (never in the address, which can end up in logs); relay sockets only,
+// since a receiver reached directly would refuse a subprotocol it doesn't know.
+function relayToken() { try { const t = account?.session?.access_token; return typeof t === 'string' && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(t) ? t : ''; } catch { return ''; } }
+const relayProtocols = () => { const t = relayToken(); return t ? ['skydial', 'skydial-token.' + t] : ['skydial']; };
 // Replace a list's buttons without losing keyboard focus: put it back on the button with the same key.
 function swapHtml(el, html, key) { const a = document.activeElement, k = a && el.contains(a) ? a.getAttribute(key) : null;
   el.innerHTML = html; if (k !== null) { const b = el.querySelector(`[${key}="${CSS.escape(k)}"]`); if (b) b.focus(); } }
@@ -1139,22 +1147,25 @@ const free = r => Math.max(0, r.max - r.users);
 // The free relay has a daily data allowance. Once it's used up (for everyone, or for this visitor), receivers that need
 // the relay can't be reached until midnight UTC, but receivers the browser reaches directly still work, so the page
 // says so plainly, labels which is which, and steers people to the direct ones instead of failing one by one.
-let relayShut = null, relayReset = 0;   // 'relay daily limit' | 'daily limit for your address' | null; when it resets (ms)
+let relayShut = null, relayReset = 0;   // 'relay daily limit' | 'daily limit for your address' | 'daily limit for your account' | null; when it resets (ms)
 const needsRelay = r => location.protocol === 'https:' && dirMode === 'server' && r.origin.startsWith('http:');
 const relayBlocked = r => !!relayShut && needsRelay(r);
 function untilReset() { const m = Math.max(1, Math.round((relayReset - Date.now()) / 60e3)), h = Math.floor(m / 60);
   return h ? `${h} h ${m % 60} min` : `${m} min`; }
 function relayMsg() {
-  const who = relayShut === 'daily limit for your address' ? 'You’ve used today’s listening allowance on this site’s free relay' : 'This site’s free relay has used up today’s data allowance';
+  const who = relayShut === 'daily limit for your account' ? 'You’ve used your account’s listening allowance on this site’s relay for today'
+    : relayShut === 'daily limit for your address' ? 'You’ve used today’s listening allowance on this site’s free relay' : 'This site’s free relay has used up today’s data allowance';
+  const more = relayShut === 'daily limit for your address' && acctOn && !relayToken() ? ' Signed-in listeners get more relay time each day.' : '';
   const direct = RX.some(r => !needsRelay(r) && !noApp(r) && !r.offline);
-  return `${who} (it resets in ${untilReset()}). ${direct ? 'Receivers that connect directly still work: they’re listed first, and the rest say “relay used up”.' : 'Please come back then.'}`; }
+  return `${who} (it resets in ${untilReset()}).${more} ${direct ? 'Receivers that connect directly still work: they’re listed first, and the rest say “relay used up”.' : 'Please come back then.'}`; }
 let resetTimer = null;
 function shutRelay(why, mins) { const was = relayShut; relayShut = why; relayReset = mins ? Date.now() + mins * 60e3 : Math.ceil(Date.now() / 86400e3) * 86400e3;
   clearTimeout(resetTimer); resetTimer = setTimeout(checkRelay, relayReset - Date.now() + 30e3);   // reopen promptly after midnight UTC
   if (was !== why) { gDirty = true; relist(); renderList(true); if (selected) select(selected, false, true); } }
 async function checkRelay() {
   if (location.protocol !== 'https:' || dirMode !== 'server') return;
-  try { const r = await (await fetch(API + '/api/relay', { cache: 'no-store', signal: AbortSignal.timeout(8000) })).json();
+  const tok = relayToken();   // signed in: ask about this account's allowance, not the address's
+  try { const r = await (await fetch(API + '/api/relay', { cache: 'no-store', signal: AbortSignal.timeout(8000), headers: tok ? { Authorization: `Bearer ${tok}` } : {} })).json();
     if (r.open) { if (relayShut) { relayShut = null; gDirty = true; relist(); renderList(true); if (selected) select(selected, false, true); } return; }
     const first = !relayShut; shutRelay(r.why, r.resetsInMin);
     if (first && !snd && !checking) status(relayMsg(), true);
@@ -1403,31 +1414,36 @@ new IntersectionObserver(es => { for (const e of es) statusSeen = e.isIntersecti
 // Behind-the-scenes counts for the site's own server (how many people listened, found a voice, scanned): just the
 // event's name, no frequency, receiver or anything about the visitor. Nothing is shown and nothing is stored here.
 function hit(e) { if (dirMode !== 'server') return; try { fetch(`${API}/api/hit?e=${e}`, { keepalive: true, cache: 'no-store' }).catch(() => {}); } catch {} }
-/* ---------- listener count ---------- */
-// "12 listening now": while audio plays, this tab checks in with the site's server about once a minute, sending a random
-// id made fresh for this page load (never stored) and the receiver it's on; other visitors just read the count. Nothing
-// about the visitor is sent. A tab that stops checking in drops off the count within a few minutes. Pure part first (unit-tested).
-function liveText(c, rx) {   // the server's counts → what the globe and the receiver card say ('' = hide)
-  const n = Number.isFinite(c?.listening) ? c.listening : 0, h = rx && c?.receivers ? +c.receivers[rx] || 0 : 0;
-  return { total: n > 0 ? `${n.toLocaleString()} listening now` : '', here: h > 0 ? `${h.toLocaleString()} listening here now` : '' };
+/* ---------- who's on the site ---------- */
+// "23 on SkyDial now · 5 listening": while the page is in view, or while audio plays, this tab checks in with the site's
+// server about once a minute, sending a random id made fresh for this page load (never stored) and, while listening, the
+// receiver it's on. Nothing about the visitor is sent. A tab that stops checking in (closed, or hidden and not listening)
+// drops off the count within a few minutes. This talks to the site's own server, never the relay. Pure part first (unit-tested).
+function liveText(c, rx) {   // the server's counts → what the header and the receiver card say ('' = hide)
+  const num = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+  const l = num(c?.listening), n = Math.max(num(c?.online), l), h = rx && c?.receivers ? num(+c.receivers[rx]) : 0;
+  return { total: n > 0 ? `${n.toLocaleString()} on SkyDial now` + (l > 0 ? ` · ${l.toLocaleString()} listening` : '') : '',
+    here: h > 0 ? `${h.toLocaleString()} listening here now` : '' };
 }
 const liveTab = (crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/-/g, '').slice(0, 24);
-let liveCounts = null, liveSent = null, liveAt = 0;   // liveSent: the receiver this tab last checked in with (null: not listening)
+let liveCounts = null, liveSent, liveAt = 0, liveIn = false;   // liveSent: what this tab last said (undefined: nothing yet; null: open; origin: listening)
 // While a switch to another receiver is being checked the old one keeps playing, so keep counting it until the switch completes.
 const liveNow = () => !listening || !snd || snd.readyState !== 1 || !current ? null : checking ? liveSent : current.origin;
-function liveShow() { const t = liveText(liveCounts, selected?.origin);
-  $('liveCount').hidden = !t.total; $('liveNum').textContent = t.total; $('rxLive').hidden = !t.here; $('rxLive').textContent = t.here; }
+function liveShow() { const t = liveText(liveCounts, selected?.origin), [n, rest] = t.total.split(' · ');
+  $('liveCount').hidden = !t.total; $('liveNum').innerHTML = n ? `<b>${esc(n)}</b>${rest ? ' · ' + esc(rest) : ''}` : '';
+  $('rxLive').hidden = !t.here; $('rxLive').textContent = t.here; }
 async function liveTick() {
   liveShow(); if (dirMode !== 'server') return;
-  const rx = liveNow();
-  if (rx === liveSent && (Date.now() - liveAt < 60e3 || (document.hidden && !rx))) return;   // nothing new; a hidden tab that isn't listening doesn't need the count
-  const q = rx ? `?tab=${liveTab}&rx=${encodeURIComponent(rx)}` : liveSent ? `?tab=${liveTab}&bye=1` : '';
-  liveAt = Date.now(); liveSent = rx;
-  try { const r = await fetch(`${API}/api/live${q}`, { cache: 'no-store', signal: AbortSignal.timeout(8000) }); if (r.ok) liveCounts = await r.json(); } catch {}
+  const rx = liveNow() ?? null, away = document.hidden && !rx;
+  if (away ? !liveSent : rx === liveSent && Date.now() - liveAt < 60e3) return;   // nothing new; a hidden tab that isn't listening just drops off (once it has said it stopped)
+  liveAt = Date.now(); liveSent = rx; liveIn = true;
+  try { const r = await fetch(`${API}/api/live?tab=${liveTab}${rx ? '&rx=' + encodeURIComponent(rx) : ''}`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    if (r.ok) liveCounts = await r.json(); } catch {}
   liveShow();
 }
-setInterval(liveTick, 5e3);
-addEventListener('pagehide', () => { if (liveSent) try { fetch(`${API}/api/live?tab=${liveTab}&bye=1`, { keepalive: true, cache: 'no-store' }).catch(() => {}); } catch {} liveSent = null; });
+setInterval(liveTick, 5e3); setTimeout(liveTick, 1500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) liveTick(); });
+addEventListener('pagehide', () => { if (liveIn) try { fetch(`${API}/api/live?tab=${liveTab}&bye=1`, { keepalive: true, cache: 'no-store' }).catch(() => {}); } catch {} liveIn = false; liveSent = undefined; });
 function status(msg, err) { $('status').textContent = msg; $('status').classList.toggle('err', !!err);
   const t = $('toast'); if (statusSeen || !msg || document.body.classList.contains('landing')) { t.hidden = true; return; }
   t.textContent = msg; t.classList.toggle('err', !!err); t.hidden = false;
@@ -1587,7 +1603,7 @@ function kiwiOpen(origin, viaRelay, from, retry = 0) {
     if (retry) return endSession(`${name} ${why}`);
     if (current) return tryNext(`${current.name} ${why}`, from);
     status(`That receiver ${why}${!viaRelay && location.protocol === 'https:' ? ' A page served over https can only reach receivers in the directory.' : ''}`, true); };
-  try { snd = new WebSocket(url('SND')); } catch { return fail("couldn't be reached."); }
+  try { snd = viaRelay ? new WebSocket(url('SND'), relayProtocols()) : new WebSocket(url('SND')); } catch { return fail("couldn't be reached."); }
   const S = snd; let wfTries = 0, wfDrops = [];   // waterfall reopens: at most 3 in any 5 minutes, however well it flowed in between
   // Keepalives ride on incoming data, once a second per socket, like the official client: browsers slow timers in
   // background tabs, but they still deliver messages. The 5-second timer below is only a backstop.
@@ -1644,7 +1660,7 @@ function kiwiOpen(origin, viaRelay, from, retry = 0) {
   // The waterfall is its own connection. Receivers sometimes drop it while audio carries on (they often have fewer
   // waterfall slots than audio slots): reopen just the waterfall, up to 3 times, rather than leaving it frozen.
   function openWf() {
-    let F; try { F = new WebSocket(url('W/F')); } catch { return; }
+    let F; try { F = viaRelay ? new WebSocket(url('W/F'), relayProtocols()) : new WebSocket(url('W/F')); } catch { return; }
     wf = F; F.rows = 0; F.binaryType = 'arraybuffer'; F.onopen = () => { F.send('SET auth t=kiwi p='); renderSignals(); };   // Scan all bands needs this socket open
     F.onclose = e => { if (F !== wf) return; wf = null; stopScan('waterfall paused'); detReset(); renderSignals();
       if (!live || S !== snd) return;   // before live: the audio connection decides what happens
@@ -1919,7 +1935,9 @@ let account = null, acctOn = false, acctDown = false;   // the signed-in state (
       let sb = null; try { sb = window.supabase.createClient(meta.dataset.url, meta.dataset.key); } catch (e) { console.error('[accounts]', e); }
       if (!sb) { tidy(); unavailable = acctDown = true; logAuth(null); return draw(); }
       account = makeAuth(sb, back); account.onChange(draw);
-      await account.init(); logAttach(sb, account);   // after init, so the log book's first word is the real sign-in state
+      await account.init(); logAttach(sb, account);
+      // Signing in or out changes which relay allowance applies: ask again (only when it matters, i.e. it was used up).
+      let wasIn = !!account.session; account.onChange(s => { if (!!s !== wasIn) { wasIn = !!s; if (relayShut) checkRelay(); } });   // after init, so the log book's first word is the real sign-in state
       // A magic link lands here with the session (or an error) after '#': take it, then tidy the address bar.
       tidy();
       if (hashMsg && !account.session) { say(hashMsg, true); dlg.showModal(); }
