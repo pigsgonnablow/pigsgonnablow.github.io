@@ -7,7 +7,7 @@
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
 <!-- Sign-in (Supabase, shared with Pigs Gonna Blow). The address and publishable key are public by design; row security protects the data. -->
 <meta name="accounts" content="off" data-url="https://ljnshaoruygijgtcokwv.supabase.co" data-key="sb_publishable_N0dbDj1DwnHrluNRyDE6TQ_ReKaYogG" data-captcha="0x4AAAAAAGZ8aKUfrxVESyl0">
-<meta name="app-version" content="1.14.5" data-date="2026-11-30">
+<meta name="app-version" content="1.14.6" data-date="2026-11-30">
 <title>SkyDial</title>
 <meta name="description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c151d'/%3E%3Cpath d='M6 46 L18 46 L22 30 L26 46 L32 46 L36 14 L40 46 L46 46 L50 34 L54 46 L58 46' fill='none' stroke='%232fb8a8' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='14' r='4' fill='%23ff7a59'/%3E%3C/svg%3E">
@@ -239,8 +239,12 @@ body.fabOn #logNote{bottom:calc(76px + env(safe-area-inset-bottom))}
 .logctl label{color:var(--ink);min-height:44px}
 .logctl .cnt{color:var(--mute);font-size:14px}
 .loglist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.loglist button{width:100%;display:grid;grid-template-columns:10em 9em minmax(0,1fr) auto;gap:2px 14px;align-items:center;text-align:left;padding:10px 14px;min-height:52px;border-radius:10px;border:1px solid var(--line);background:#0f1b25cc;color:var(--ink);font:15px "IBM Plex Sans",sans-serif;cursor:pointer}
-.loglist button:hover{border-color:var(--teal)}
+.loglist li:not(.empty){display:flex;gap:6px}
+.loglist .le{flex:1;min-width:0;width:100%;display:grid;grid-template-columns:10em 9em minmax(0,1fr) auto;gap:2px 14px;align-items:center;text-align:left;padding:10px 14px;min-height:52px;border-radius:10px;border:1px solid var(--line);background:#0f1b25cc;color:var(--ink);font:15px "IBM Plex Sans",sans-serif;cursor:pointer}
+.loglist .le:hover{border-color:var(--teal)}
+.loglist .ldel{flex:none;width:44px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:#0f1b25cc;color:var(--mute);cursor:pointer;padding:0}
+.loglist .ldel svg{width:18px;height:18px}
+.loglist .ldel:hover,.loglist .ldel:focus-visible{color:var(--coral);border-color:var(--coral)}
 .loglist .lt{grid-column:1;grid-row:1;color:var(--mute);font-size:14px}
 .loglist .lf{grid-column:2;grid-row:1;font:600 17px "Chakra Petch",sans-serif;white-space:nowrap}
 .loglist .lf small{font-size:12px;color:var(--mute);margin-left:4px}
@@ -254,7 +258,7 @@ body.fabOn #logNote{bottom:calc(76px + env(safe-area-inset-bottom))}
 .loggate[hidden],#logMore[hidden],#logClose[hidden]{display:none}
 .loggate .btn{margin-top:12px}
 #logMore{margin-top:12px}
-@media(max-width:600px){.loglist button{grid-template-columns:minmax(0,1fr) auto}.loglist .lt{grid-column:1/3}.loglist .lf{grid-column:1;grid-row:2}
+@media(max-width:600px){.loglist .le{grid-template-columns:minmax(0,1fr) auto}.loglist .lt{grid-column:1/3}.loglist .lf{grid-column:1;grid-row:2}
   .loglist .lr{grid-column:2;grid-row:2}.loglist .ls{grid-column:1/3;grid-row:3}}
 #sigList li.lg{display:flex;gap:6px}
 #sigList li.lg>button:first-child{flex:1}
@@ -1855,13 +1859,11 @@ let account = null, acctOn = false, acctDown = false;   // the signed-in state (
     const tidy = () => { if (hasLinkHash(location.hash)) history.replaceState(null, '', location.pathname + location.search); };
     const say = (t, err) => { msg = t || ''; msgErr = !!err; draw(); };
     // The CAPTCHA (only with a site key in the meta) loads when the dialog first opens: Cloudflare never sees anyone who doesn't sign in.
-    let captcha = null, askedOver = null, asking = false;   // askedOver: the message the "tick the box" one replaced
+    let captcha = null, asking = false;   // asking: Cloudflare's box wants a tick
     const loadCaptcha = () => captcha || (captcha = new Promise(res => {
       const c = document.createElement('script'); c.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; c.async = true;
       c.onload = () => { try { res(makeCaptcha(window.turnstile, $('acctCaptcha'), meta.dataset.captcha, a => {
-        asking = a;
-        if (a) { askedOver = [msg, msgErr]; say('Tick “Verify you are human” below to send the sign-in email.'); }
-        else if (askedOver) { const [t, e] = askedOver; askedOver = null; say(t, e); } else draw(); })); } catch (e) { console.error('[accounts] captcha:', e); captcha = null; res(null); } };
+        asking = a; draw(); })); } catch (e) { console.error('[accounts] captcha:', e); captcha = null; res(null); } };
       c.onerror = () => { c.remove(); captcha = null; res(null); };   // try again next time
       document.head.append(c);
     }));
@@ -1874,13 +1876,15 @@ let account = null, acctOn = false, acctDown = false;   // the signed-in state (
       for (const p of dlg.querySelectorAll('[data-pane]')) p.hidden = p.dataset.pane !== pane;
       // Cloudflare's box: on the email step, and on the code step only while it wants a tick (for "Send again").
       $('acctCaptcha').hidden = !!s || (step !== 'email' && !asking); $('acctWho').textContent = email; $('acctSentTo').textContent = sentTo;
-      $('acctMsg').textContent = msg; $('acctMsg').classList.toggle('err', msgErr); $('acctMsg').hidden = !msg;
+      // While the box wants a tick (signed out only), say why it's there in place of the usual message.
+      const ask = asking && !s, shown = ask ? 'Tick “Verify you are human” below to send the sign-in email.' : msg;
+      $('acctMsg').textContent = shown; $('acctMsg').classList.toggle('err', !ask && msgErr); $('acctMsg').hidden = !shown;
       for (const b of dlg.querySelectorAll('button[type=submit]')) b.disabled = busy;
       const wait = Math.ceil((resendAt - Date.now()) / 1000);
       $('acctResend').disabled = busy || wait > 0; $('acctResend').textContent = wait > 0 ? `Send again (${wait} s)` : 'Send again';
     }
     setInterval(() => { if (dlg.open && step === 'code') draw(); }, 1000);
-    btn.onclick = () => { if (unavailable) return; if (meta.dataset.captcha) loadCaptcha(); if (!dlg.open) { if (!account?.session && !msgErr) msg = ''; draw(); dlg.showModal(); } };
+    btn.onclick = () => { if (unavailable) return; if (meta.dataset.captcha && !account?.session) loadCaptcha(); if (!dlg.open) { if (!account?.session && !msgErr) msg = ''; draw(); dlg.showModal(); } };
     $('acctClose').onclick = () => dlg.close();
     dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });   // a tap on the backdrop
     async function sendTo(email) {
@@ -1934,6 +1938,7 @@ const LOG_COLS = ['id', 'heard_at', 'freq_hz', 'mode', 'band', 'kind', 'snr_db',
 const LOG_MAX = { band: 80, kind: 60, rx_origin: 300, rx_name: 200, rx_loc: 200, station: 100, language: 100, notes: 500 };   // as the table's checks
 const LOG_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6M8 13h3M8 16h5M18 3l3 3-7.5 7.5-3.5 1 1-3.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>';   // Log it: a pencil on a page
 const BOOK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v14H7.5A2.5 2.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19v-4M9 7h6M9 10.5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>';   // your log
+const TRASH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>';   // delete an entry
 const sinpoOk = v => typeof v === 'string' && /^[1-5]{5}$/.test(v);
 const logText = (v, k) => { const t = typeof v === 'string' ? v.trim().slice(0, LOG_MAX[k]) : ''; return t || null; };
 const logNum = (v, lo, hi) => v !== null && v !== '' && Number.isFinite(+v) && +v >= lo && +v <= hi ? +v : null;
@@ -2177,10 +2182,10 @@ function logRender() {
   const list = logFilter(all, f), filtered = f.band || f.rx || f.notes;
   $('logCount').textContent = filtered ? `${list.length.toLocaleString()} of ${all.length.toLocaleString()}` : '';
   const waiting = new Set(LOG.q.map(opId));
-  const row = e => `<li><button data-id="${esc(e.id)}"><span class="lt">${esc(whenLocal(e.heard_at))}${waiting.has(e.id) ? ' <span class="pend">· not saved yet</span>' : ''}</span>
+  const row = e => `<li><button class="le" data-id="${esc(e.id)}"><span class="lt">${esc(whenLocal(e.heard_at))}${waiting.has(e.id) ? ' <span class="pend">· not saved yet</span>' : ''}</span>
     <span class="lf">${fmt(e.freq_hz)}<small>kHz ${e.mode.toUpperCase()}</small></span>
     <span class="ls"><b>${esc(e.station || e.kind || 'Signal')}</b><i>${esc([e.language, e.rx_name || hostOf(e.rx_origin || ''), e.notes].filter(Boolean).join(' · '))}</i></span>
-    <span class="lr">${e.rating ? `<span role="img" aria-label="${e.rating} of 5 stars">${starText(e.rating)}</span>` : ''}${e.sinpo ? `<small>SINPO ${e.sinpo}</small>` : ''}</span></button></li>`;
+    <span class="lr">${e.rating ? `<span role="img" aria-label="${e.rating} of 5 stars">${starText(e.rating)}</span>` : ''}${e.sinpo ? `<small>SINPO ${e.sinpo}</small>` : ''}</span></button><button class="ldel" data-del="${esc(e.id)}" aria-label="Delete ${fmt(e.freq_hz)} kHz, ${esc(whenLocal(e.heard_at))}" title="Delete">${TRASH_ICON}</button></li>`;
   const html = !signed ? '' : LOG.err && !LOG.entries ? `<li class="empty">${esc(LOG.err)} <button class="btn" data-act="reload">Try again</button></li>`
     : !LOG.entries ? '<li class="empty"><span class="spin"></span>Loading your log…</li>'
     : !all.length ? '<li class="empty">Nothing logged yet. Connect to a receiver and tap Log it to save what you’re hearing.</li>'
@@ -2192,6 +2197,9 @@ function logRender() {
 $('logGate').onclick = e => { if (e.target.closest('[data-act=signin]')) $('acctBtn').click(); };
 $('logList').onclick = e => { const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.act === 'reload') return logLoad();
+  if (b.dataset.del) {   // keep the keyboard on the list: focus the trash button that moved into this place
+    const at = [...$('logList').querySelectorAll('[data-del]')].indexOf(b); logDelete(b.dataset.del);
+    const left = $('logList').querySelectorAll('[data-del]'); if (left.length) left[Math.min(at, left.length - 1)].focus(); return; }
   const x = logFind(b.dataset.id); if (x) logOpen(x); };
 $('logMore').onclick = () => { LOG.shown += 200; logRender(); };
 function logFilterSave() { try { localStorage.setItem('wr.logFilter', JSON.stringify(LOG.filt)); } catch {} LOG.shown = 200; logRender(); }
@@ -2243,14 +2251,16 @@ $('leStars').onclick = e => { const b = e.target.closest('button'); if (!b) retu
 $('logEntry').addEventListener('close', () => { leSave(); LOG.edit = null; });
 $('logEntry').addEventListener('click', e => { if (e.target === $('logEntry')) $('logEntry').close(); });   // a tap on the backdrop
 $('leClose').onclick = $('leDone').onclick = () => $('logEntry').close();
-$('leDel').onclick = () => {
-  const id = LOG.edit, e = logFind(id); if (!e) return;
-  $('logEntry').close(); const i = LOG.entries ? LOG.entries.findIndex(x => x.id === id) : 0;
+$('leDel').onclick = () => { const id = LOG.edit; $('logEntry').close(); logDelete(id); };
+// Delete from the editor or from the trash button on a row; Undo puts it back with the same id.
+function logDelete(id) {
+  const e = logFind(id); if (!e) return;
+  const i = LOG.entries ? LOG.entries.findIndex(x => x.id === id) : 0;
   if (LOG.entries) LOG.entries = LOG.entries.filter(x => x.id !== id);
   if (LOG.last?.id === id) LOG.last = null;
   LOG.undo = { e, i: Math.max(0, i) }; logQueue({ t: 'del', id });
   logNote('Deleted. <button class="btn" data-act="undo">Undo</button>', { ms: 8000 }); logRender(); logSync();
-};
+}
 // Go back there: the same receiver, frequency and mode, through the normal connect path (free-slot check, the receiver
 // owner's "no apps" setting, relay rules, fallback), so owners' limits are respected as always.
 $('leGo').onclick = () => { const e = logFind(LOG.edit); if (!e || !e.rx_origin) return; $('logEntry').close(); goBack(e); };
