@@ -3,20 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Where the Skydial server runs. Empty = same site as this page. e.g. https://radio.lmnop.games -->
+<!-- Where the SkyDial server runs. Empty = same site as this page. e.g. https://radio.lmnop.games -->
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
-<meta name="app-version" content="1.13.8" data-date="2026-11-30">
-<title>Skydial</title>
+<!-- Sign-in (Supabase, shared with Pigs Gonna Blow). The address and publishable key are public by design; row security protects the data. -->
+<meta name="accounts" content="off" data-url="https://ljnshaoruygijgtcokwv.supabase.co" data-key="sb_publishable_N0dbDj1DwnHrluNRyDE6TQ_ReKaYogG">
+<meta name="app-version" content="1.14.0" data-date="2026-11-30">
+<title>SkyDial</title>
 <meta name="description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c151d'/%3E%3Cpath d='M6 46 L18 46 L22 30 L26 46 L32 46 L36 14 L40 46 L46 46 L50 34 L54 46 L58 46' fill='none' stroke='%232fb8a8' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='14' r='4' fill='%23ff7a59'/%3E%3C/svg%3E">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Skydial">
-<meta property="og:title" content="Skydial: live shortwave radio from around the world">
+<meta property="og:site_name" content="SkyDial">
+<meta property="og:title" content="SkyDial: live shortwave radio from around the world">
 <meta property="og:description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
 <meta property="og:url" content="https://lmnop.games/skydial/">
 <meta property="og:image" content="https://lmnop.games/skydial/og.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Skydial's 3D waterfall: a shortwave broadcast band as glowing ridges">
+<meta property="og:image:alt" content="SkyDial's 3D waterfall: a shortwave broadcast band as glowing ridges">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -118,6 +120,10 @@ label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;ga
 .legend{position:absolute;left:12px;top:10px;display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);pointer-events:none}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 .dirnote{position:absolute;left:12px;bottom:8px;right:12px;margin:0;font-size:13px;color:var(--mute);pointer-events:none}
+.livecount{position:absolute;left:12px;bottom:34px;margin:0;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:#0c151dcc;font-size:13px;color:var(--ink);pointer-events:none}
+.livecount[hidden]{display:none}
+.livecount i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--teal);margin-right:7px;vertical-align:1px;box-shadow:0 0 0 3px #2fb8a833}
+.cardtxt #rxLive{color:var(--teal)}
 .row.tight{gap:16px}
 .rxlist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;max-height:340px;overflow-y:auto}
 .rxlist button{width:100%;text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#0f1b25;color:var(--ink);font:15px "IBM Plex Sans",sans-serif;cursor:pointer}
@@ -183,6 +189,26 @@ label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;ga
 .siglist .empty{color:var(--mute);padding:10px 2px;max-width:60ch}
 .siglist .empty button.showall{display:inline-flex;width:auto;margin-top:10px;min-height:44px;padding:0 16px;align-items:center;border-color:var(--teal);color:var(--ink);font-weight:600}
 @media(max-width:600px){.siglist button{grid-template-columns:6.6em minmax(0,1fr);}.siglist .mt{grid-column:1/3}.siglist .ag{display:none}.sigs{padding-top:84px}}
+/* Account: a button at the top right and a small dialog (only with the accounts switch on) */
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.btn.acct{flex:none;padding:0 14px}
+.btn.acct.me{width:44px;padding:0;border-radius:50%;background:var(--teal);border-color:var(--teal);color:#06201d}
+#acctDlg{background:var(--deck);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:18px 20px 20px;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
+#acctDlg::backdrop{background:#000a}
+#acctDlg .dlghead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+#acctDlg h2{margin:0;font-size:22px}
+#acctDlg .btn.x{min-width:44px;padding:0;font-size:24px;line-height:1}
+#acctDlg p{margin:0 0 14px;color:var(--mute)}
+#acctDlg p a{color:var(--teal)}
+#acctDlg p b{color:var(--ink);word-break:break-all}
+#acctDlg label{display:block;margin-bottom:14px}
+#acctDlg input{display:block;width:100%;margin-top:6px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#0c151d;color:var(--ink);font:inherit}
+#acctDlg #acctCode{font-size:22px;letter-spacing:.2em}
+#acctDlg form>.btn.main{width:100%}
+#acctDlg .row{margin-top:12px}
+#acctDlg .row .btn{flex:1}
+#acctMsg{margin:14px 0 0!important;color:var(--ink)!important}
+#acctMsg.err{color:var(--coral)!important}
 .ver{padding:18px 0 28px;color:var(--mute);font-size:13px}
 .ver b{color:var(--ink);font-weight:600}
 </style>
@@ -190,7 +216,7 @@ label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;ga
 </head>
 <body class="landing">
 <header class="band"><div class="wrap">
-  <h1>Skydial</h1>
+  <div class="toprow"><h1>SkyDial</h1><button class="btn acct" id="acctBtn" hidden aria-haspopup="dialog">Sign in</button></div>
   <p class="sub"><span class="onland">Live radio from receivers around the world. Pick one on the globe or from the list to start listening.</span><span class="onlive">The radio band as a 3D landscape. Every ridge is a signal; tap one to tune in and hear it.</span></p>
 </div></header>
 
@@ -231,7 +257,8 @@ label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;ga
         <div class="gzoom"><button class="btn" id="gIn" aria-label="Zoom in">+</button><button class="btn" id="gOut" aria-label="Zoom out">−</button><button class="btn" id="gSpin" aria-pressed="true" aria-label="Spin the globe" title="Stop the globe spinning"></button></div>
         <div class="gtip" id="gTip" hidden></div>
         <div class="legend"><span><i style="background:var(--teal)"></i>Free slots</span><span><i style="background:var(--gold)"></i>Last slot</span><span><i style="background:var(--coral)"></i>Full</span></div>
-        <p class="dirnote" id="dirNote">Loading receivers…</p></div>
+        <p class="dirnote" id="dirNote">Loading receivers…</p>
+        <p class="livecount" id="liveCount" role="status" hidden><i></i><span id="liveNum"></span></p></div>
       <div class="side">
         <div class="row tight">
           <label><input type="checkbox" id="freeOnly" checked> Free slots only</label>
@@ -241,7 +268,7 @@ label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;ga
       </div>
     </div>
     <div class="card" id="rxCard" hidden>
-      <div class="cardtxt"><b id="rxName"></b><span id="rxMeta"></span></div>
+      <div class="cardtxt"><b id="rxName"></b><span id="rxMeta"></span><span id="rxLive" hidden></span></div>
       <label>Mode <select id="mode"><option value="am" selected>AM</option><option value="usb">USB</option><option value="lsb">LSB</option><option value="cw">CW</option></select></label>
       <button class="btn main" id="connect">Connect</button>
     </div>
@@ -252,7 +279,7 @@ label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;ga
   </div>
 </div></section>
 
-<footer class="ver"><div class="wrap" id="verLine">Skydial</div></footer>
+<footer class="ver"><div class="wrap" id="verLine">SkyDial</div></footer>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -972,7 +999,7 @@ async function loadDir() {
       gDirty = true; renderList(); soonIfLearning(); return;
     }
     // Nothing that looks like our server (no API set and no answer, or a plain 404): say so right away.
-    if ((!API && !res) || (res && res.status === 404)) return noList("Can't load the receiver list: the Skydial server isn't reachable from here.");
+    if ((!API && !res) || (res && res.status === 404)) return noList("Can't load the receiver list: the SkyDial server isn't reachable from here.");
     const secs = Math.round((Date.now() - t0) / 1000);
     if (secs > 100) return noList("The server didn't wake up. Reload the page to try again.");
     $('dirNote').textContent = d ? `The server is fetching the receiver list… ${secs} s` : `Waking the server… ${secs} s (usually under a minute)`;
@@ -1268,6 +1295,31 @@ new IntersectionObserver(es => { for (const e of es) statusSeen = e.isIntersecti
 // Behind-the-scenes counts for the site's own server (how many people listened, found a voice, scanned): just the
 // event's name, no frequency, receiver or anything about the visitor. Nothing is shown and nothing is stored here.
 function hit(e) { if (dirMode !== 'server') return; try { fetch(`${API}/api/hit?e=${e}`, { keepalive: true, cache: 'no-store' }).catch(() => {}); } catch {} }
+/* ---------- listener count ---------- */
+// "12 listening now": while audio plays, this tab checks in with the site's server about once a minute, sending a random
+// id made fresh for this page load (never stored) and the receiver it's on; other visitors just read the count. Nothing
+// about the visitor is sent. A tab that stops checking in drops off the count within a few minutes. Pure part first (unit-tested).
+function liveText(c, rx) {   // the server's counts → what the globe and the receiver card say ('' = hide)
+  const n = Number.isFinite(c?.listening) ? c.listening : 0, h = rx && c?.receivers ? +c.receivers[rx] || 0 : 0;
+  return { total: n > 0 ? `${n.toLocaleString()} listening now` : '', here: h > 0 ? `${h.toLocaleString()} listening here now` : '' };
+}
+const liveTab = (crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/-/g, '').slice(0, 24);
+let liveCounts = null, liveSent = null, liveAt = 0;   // liveSent: the receiver this tab last checked in with (null: not listening)
+// While a switch to another receiver is being checked the old one keeps playing, so keep counting it until the switch completes.
+const liveNow = () => !listening || !snd || snd.readyState !== 1 || !current ? null : checking ? liveSent : current.origin;
+function liveShow() { const t = liveText(liveCounts, selected?.origin);
+  $('liveCount').hidden = !t.total; $('liveNum').textContent = t.total; $('rxLive').hidden = !t.here; $('rxLive').textContent = t.here; }
+async function liveTick() {
+  liveShow(); if (dirMode !== 'server') return;
+  const rx = liveNow();
+  if (rx === liveSent && (Date.now() - liveAt < 60e3 || (document.hidden && !rx))) return;   // nothing new; a hidden tab that isn't listening doesn't need the count
+  const q = rx ? `?tab=${liveTab}&rx=${encodeURIComponent(rx)}` : liveSent ? `?tab=${liveTab}&bye=1` : '';
+  liveAt = Date.now(); liveSent = rx;
+  try { const r = await fetch(`${API}/api/live${q}`, { cache: 'no-store', signal: AbortSignal.timeout(8000) }); if (r.ok) liveCounts = await r.json(); } catch {}
+  liveShow();
+}
+setInterval(liveTick, 5e3);
+addEventListener('pagehide', () => { if (liveSent) try { fetch(`${API}/api/live?tab=${liveTab}&bye=1`, { keepalive: true, cache: 'no-store' }).catch(() => {}); } catch {} liveSent = null; });
 function status(msg, err) { $('status').textContent = msg; $('status').classList.toggle('err', !!err);
   const t = $('toast'); if (statusSeen || !msg || document.body.classList.contains('landing')) { t.hidden = true; return; }
   t.textContent = msg; t.classList.toggle('err', !!err); t.hidden = false;
@@ -1442,7 +1494,7 @@ function kiwiOpen(origin, viaRelay, from, retry = 0) {
       return live || retry ? endSession(relayMsg()) : fail(`needs this site’s relay, which is used up for today (it resets in ${untilReset()}).`); }   // fail() moves on to the nearest direct receiver
     if (e.code === 4429) return endSession({
       'relay full': 'This site’s relay is full right now. Try again in a few minutes.',
-    }[e.reason] || 'Too many connections from your network through this site right now. Close other Skydial tabs or wait a minute.');
+    }[e.reason] || 'Too many connections from your network through this site right now. Close other SkyDial tabs or wait a minute.');
     if (!live) return fail(ended || (busy ? 'is full right now.' : "didn't accept the connection."));
     if (ended) return endSession(`${name} ${ended}`);            // the receiver said why: respect it
     if (e.reason === 'session time limit') return endSession('The relay’s 4-hour session limit was reached. Connect again to keep listening.');
@@ -1593,8 +1645,134 @@ setInterval(syncBusy, 200); syncBusy();
 // Version: the page's own (stamped by `npm run release`), and the release the server was last deployed with.
 { const m = document.querySelector('meta[name=app-version]'), v = m?.content || '?', d = m?.dataset.date;
   const when = d ? new Date(d + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-  $('verLine').innerHTML = `Skydial <b>v${esc(v)}</b>${when ? ' · released ' + esc(when) : ''}<span id="srvVer"></span>`;
+  $('verLine').innerHTML = `SkyDial <b>v${esc(v)}</b>${when ? ' · released ' + esc(when) : ''}<span id="srvVer"></span>`;
   fetch(API + '/healthz', { cache: 'no-store' }).then(r => r.json()).then(h => { if (h.version) $('srvVer').textContent = ` · server v${h.version}`; }).catch(() => {}); }
+
+/* ---------- accounts ---------- */
+// Sign-in (Supabase, the Pigs Gonna Blow project: one account for both sites). Off until the log book is ready:
+// <meta name="accounts" content="off">; ?accounts turns it on in this browser, ?accounts=off turns it back off.
+// While it's off, supabase.js is never even downloaded. Pure parts first (unit-tested), the page glue after.
+function accountsSwitch(meta, search, stored) {   // → { on, store: '1' | null | undefined (leave as is) }
+  const q = new URLSearchParams(search || '');
+  if (q.has('accounts')) { const v = (q.get('accounts') || '').toLowerCase(); const on = v !== 'off' && v !== '0';
+    return { on: on || meta === 'on', store: on ? '1' : null }; }
+  return { on: meta === 'on' || stored === '1', store: undefined };
+}
+const emailOk = e => typeof e === 'string' && e.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+const codeOk = c => /^\d{6,10}$/.test(c);
+// What a magic link that didn't work left in the address (#error=…&error_code=otp_expired…), as a message; null if none.
+function linkError(hash) {
+  const h = new URLSearchParams(String(hash || '').replace(/^#/, ''));
+  if (!h.has('error') && !h.has('error_code')) return null;
+  return h.get('error_code') === 'otp_expired' ? 'That sign-in link has expired or was already used. Send a new one.'
+    : 'That sign-in link didn’t work. Send a new one.';
+}
+// Supabase's error text, in words a listener can act on.
+function authMsg(err) {
+  const m = String(err?.message || err || '');
+  if (/expired|invalid/i.test(m) && /token|otp|code/i.test(m)) return 'That code didn’t work. Check it, or send a new email.';
+  const wait = /after (\d+) seconds?/i.exec(m); if (wait) return `Please wait ${wait[1]} seconds before sending another email.`;
+  if (/rate limit/i.test(m)) return 'Too many sign-in emails just now. Try again in a little while.';
+  if (/fetch|network|load failed/i.test(m)) return 'Couldn’t reach the sign-in service. Check your connection and try again.';
+  return m ? `Sign-in failed: ${m}` : 'Sign-in failed. Try again.';
+}
+// A thin wrapper around a Supabase client: every failure ends signed out, never a stuck page, and one broken
+// listener can't stop the others (as in the game's js/auth.js). Sign out is for this browser only: Supabase's default
+// ('global') would also sign the person out of Pigs Gonna Blow and every other device.
+function makeAuth(sb, redirectTo) {
+  let session = null; const listeners = [];
+  const tell = () => { for (const cb of listeners) try { cb(session); } catch (e) { console.error('[accounts] a listener threw:', e); } };
+  return {
+    get session() { return session; },
+    get email() { return session?.user?.email || ''; },
+    onChange(cb) { listeners.push(cb); try { cb(session); } catch (e) { console.error('[accounts] a listener threw:', e); } },
+    async init() {
+      try { const { data, error } = await sb.auth.getSession(); if (error) console.error('[accounts] getSession:', error.message); session = data?.session || null; }
+      catch (e) { console.error('[accounts] init:', e); session = null; }
+      tell();
+      sb.auth.onAuthStateChange((_ev, s) => { session = s || null; tell(); });
+    },
+    async send(email) {
+      try { const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo } }); return error ? authMsg(error) : null; }
+      catch (e) { return authMsg(e); }
+    },
+    async verify(email, token) {
+      try { const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'email' }); if (error) return authMsg(error);
+        if (data?.session) { session = data.session; tell(); } return null; }
+      catch (e) { return authMsg(e); }
+    },
+    async signOut() { try { await sb.auth.signOut({ scope: 'local' }); } catch (e) { console.error('[accounts] signOut:', e); } session = null; tell(); },
+  };
+}
+// Where the email's link comes back to: this page, without its query, keeping ?accounts while only testers have it on.
+const returnTo = (origin, path, metaOn) => origin + path + (metaOn ? '' : '?accounts');
+// Does the address carry what a magic link leaves after '#' (tokens or an error)?
+const hasLinkHash = hash => /(^#|&)(access_token|refresh_token|error|error_code)=/.test(String(hash || ''));
+/* ---------- end accounts (pure) ---------- */
+let account = null;   // the signed-in state, for the log book later: account.session, account.onChange(cb)
+{
+  const meta = document.querySelector('meta[name=accounts]');
+  let stored = null; try { stored = localStorage.getItem('wr.accounts'); } catch {}
+  const sw = accountsSwitch(meta?.content, location.search, stored);
+  if (sw.store !== undefined) try { sw.store ? localStorage.setItem('wr.accounts', sw.store) : localStorage.removeItem('wr.accounts'); } catch {}
+  if (sw.on) {
+    const btn = $('acctBtn'), dlg = $('acctDlg'); btn.hidden = false;
+    let step = 'email', sentTo = '', resendAt = 0, busy = false, msg = '', msgErr = false, unavailable = false;
+    const hashMsg = linkError(location.hash);
+    // The link back from the email comes here; keep ?accounts on it while the switch is only on for testers.
+    const back = returnTo(location.origin, location.pathname, meta?.content === 'on');
+    const tidy = () => { if (hasLinkHash(location.hash)) history.replaceState(null, '', location.pathname + location.search); };
+    const say = (t, err) => { msg = t || ''; msgErr = !!err; draw(); };
+    function draw() {
+      const s = account?.session, email = account?.email || '';
+      btn.textContent = unavailable ? 'Sign-in unavailable' : s ? (email[0] || '?').toUpperCase() : 'Sign in';
+      btn.classList.toggle('me', !!s); btn.setAttribute('aria-label', s ? `Account: ${email}` : btn.textContent);
+      btn.title = unavailable ? 'The sign-in service couldn’t be reached. The radio works as usual.' : s ? email : '';
+      const pane = s ? 'in' : step;
+      for (const p of dlg.querySelectorAll('[data-pane]')) p.hidden = p.dataset.pane !== pane;
+      $('acctWho').textContent = email; $('acctSentTo').textContent = sentTo;
+      $('acctMsg').textContent = msg; $('acctMsg').classList.toggle('err', msgErr); $('acctMsg').hidden = !msg;
+      for (const b of dlg.querySelectorAll('button[type=submit]')) b.disabled = busy;
+      const wait = Math.ceil((resendAt - Date.now()) / 1000);
+      $('acctResend').disabled = busy || wait > 0; $('acctResend').textContent = wait > 0 ? `Send again (${wait} s)` : 'Send again';
+    }
+    setInterval(() => { if (dlg.open && step === 'code') draw(); }, 1000);
+    btn.onclick = () => { if (unavailable) return; if (!dlg.open) { if (!account?.session && !msgErr) msg = ''; draw(); dlg.showModal(); } };
+    $('acctClose').onclick = () => dlg.close();
+    dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });   // a tap on the backdrop
+    async function sendTo(email) {
+      if (!account) return say(unavailable ? 'Sign-in is unavailable right now.' : 'Sign-in is still loading. Try again in a moment.', true);
+      busy = true; say('Sending…');
+      const err = await account.send(email); busy = false;
+      if (err) return say(err, true);
+      sentTo = email; step = 'code'; resendAt = Date.now() + 60e3; say('');
+      setTimeout(() => $('acctCode').focus(), 0);
+    }
+    $('acctEmailForm').onsubmit = e => { e.preventDefault(); const v = $('acctEmail').value.trim();
+      if (!emailOk(v)) return say('Enter your email address, like name@example.com.', true); sendTo(v); };
+    $('acctCodeForm').onsubmit = async e => { e.preventDefault(); const v = $('acctCode').value.replace(/\s+/g, '');
+      if (!codeOk(v)) return say('Enter the 6-digit code from the email.', true);
+      busy = true; say('Checking…'); const err = await account.verify(sentTo, v); busy = false;
+      if (err) return say(err, true); $('acctCode').value = ''; say('');
+    };
+    $('acctResend').onclick = () => sendTo(sentTo);
+    $('acctOther').onclick = () => { step = 'email'; say(''); setTimeout(() => $('acctEmail').focus(), 0); };
+    $('acctOut').onclick = async () => { busy = true; draw(); await account.signOut(); busy = false; step = 'email'; say(''); };
+    draw();
+    const s = document.createElement('script'); s.src = './vendor/supabase.js'; s.async = true;
+    s.onerror = () => { tidy(); unavailable = true; draw(); console.error('[accounts] supabase.js failed to load'); };
+    s.onload = async () => {
+      let sb = null; try { sb = window.supabase.createClient(meta.dataset.url, meta.dataset.key); } catch (e) { console.error('[accounts]', e); }
+      if (!sb) { tidy(); unavailable = true; return draw(); }
+      account = makeAuth(sb, back); account.onChange(draw);
+      await account.init();
+      // A magic link lands here with the session (or an error) after '#': take it, then tidy the address bar.
+      tidy();
+      if (hashMsg && !account.session) { say(hashMsg, true); dlg.showModal(); }
+    };
+    document.head.append(s);
+  } else if (hasLinkHash(location.hash)) history.replaceState(null, '', location.pathname + location.search);   // a sign-in link opened with sign-in off: don't leave tokens in the address bar
+}
 
 /* ---------- loop ---------- */
 setTune(st.tune, true);
@@ -1612,5 +1790,24 @@ renderer.setAnimationLoop(() => {
 </div>
 <div id="pickBar" hidden><button class="btn main" id="fabConnect">Connect</button></div>
 <div id="toast" hidden aria-hidden="true"></div>
+<dialog id="acctDlg" aria-labelledby="acctTitle">
+  <div class="dlghead"><h2 id="acctTitle">lmnop.games account</h2><button class="btn x" id="acctClose" aria-label="Close">×</button></div>
+  <form id="acctEmailForm" data-pane="email" novalidate>
+    <p>Sign in with your free lmnop.games account to keep a log of what you hear. New here? Entering your email creates one. No password: we email you a link and a code. <a href="https://www.pigsgonnablow.com/privacy.html#skydial" target="_blank" rel="noopener">Privacy</a></p>
+    <label>Email <input id="acctEmail" type="email" autocomplete="email" inputmode="email" maxlength="254" required></label>
+    <button class="btn main" type="submit">Send sign-in email</button>
+  </form>
+  <form id="acctCodeForm" data-pane="code" hidden novalidate>
+    <p>Check your email at <b id="acctSentTo"></b>. Tap the link in it, or type the code here.</p>
+    <label>Code <input id="acctCode" inputmode="numeric" autocomplete="one-time-code" maxlength="12" pattern="[0-9 ]*"></label>
+    <button class="btn main" type="submit">Sign in</button>
+    <div class="row"><button class="btn" type="button" id="acctResend">Send again</button><button class="btn" type="button" id="acctOther">Use another email</button></div>
+  </form>
+  <div data-pane="in" hidden>
+    <p>Signed in to lmnop.games as <b id="acctWho"></b>. The same account works on Pigs Gonna Blow.</p>
+    <button class="btn" type="button" id="acctOut">Sign out</button>
+  </div>
+  <p id="acctMsg" role="status" aria-live="polite" hidden></p>
+</dialog>
 </body>
 </html>
