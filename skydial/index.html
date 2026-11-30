@@ -7,7 +7,7 @@
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
 <!-- Sign-in (Supabase, shared with Pigs Gonna Blow). The address and publishable key are public by design; row security protects the data. -->
 <meta name="accounts" content="off" data-url="https://ljnshaoruygijgtcokwv.supabase.co" data-key="sb_publishable_N0dbDj1DwnHrluNRyDE6TQ_ReKaYogG" data-captcha="0x4AAAAAAGZ8aKUfrxVESyl0">
-<meta name="app-version" content="1.14.7" data-date="2026-11-30">
+<meta name="app-version" content="1.14.8" data-date="2026-11-30">
 <title>SkyDial</title>
 <meta name="description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c151d'/%3E%3Cpath d='M6 46 L18 46 L22 30 L26 46 L32 46 L36 14 L40 46 L46 46 L50 34 L54 46 L58 46' fill='none' stroke='%232fb8a8' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='14' r='4' fill='%23ff7a59'/%3E%3C/svg%3E">
@@ -1152,10 +1152,13 @@ const needsRelay = r => location.protocol === 'https:' && dirMode === 'server' &
 const relayBlocked = r => !!relayShut && needsRelay(r);
 function untilReset() { const m = Math.max(1, Math.round((relayReset - Date.now()) / 60e3)), h = Math.floor(m / 60);
   return h ? `${h} h ${m % 60} min` : `${m} min`; }
+// Signed out with sign-in available: a friendly nudge towards a free account, which gets more relay time each day.
+const signUpNudge = () => relayShut === 'daily limit for your address' && acctOn && !relayToken()
+  ? ' That’s the free hour for listeners without an account: sign up for a free lmnop.games account (Sign in, top right) to listen longer every day.' : '';
 function relayMsg() {
   const who = relayShut === 'daily limit for your account' ? 'You’ve used your account’s listening allowance on this site’s relay for today'
     : relayShut === 'daily limit for your address' ? 'You’ve used today’s listening allowance on this site’s free relay' : 'This site’s free relay has used up today’s data allowance';
-  const more = relayShut === 'daily limit for your address' && acctOn && !relayToken() ? ' Signed-in listeners get more relay time each day.' : '';
+  const more = signUpNudge();
   const direct = RX.some(r => !needsRelay(r) && !noApp(r) && !r.offline);
   return `${who} (it resets in ${untilReset()}).${more} ${direct ? 'Receivers that connect directly still work: they’re listed first, and the rest say “relay used up”.' : 'Please come back then.'}`; }
 let resetTimer = null;
@@ -1615,7 +1618,7 @@ function kiwiOpen(origin, viaRelay, from, retry = 0) {
     if (e.code === 4429 && e.reason === 'receiver refused recently') return fail('turned this site away a moment ago (full, down, or not accepting apps).');
     if (e.code === 4429 && e.reason === 'receiver does not accept apps') { rememberNoApps(origin, 0); return fail('only allows its own web page, not apps like this one.'); }
     if (e.code === 4429 && /daily limit/.test(e.reason)) { shutRelay(e.reason); checkRelay();
-      return live || retry ? endSession(relayMsg()) : fail(`needs this site’s relay, which is used up for today (it resets in ${untilReset()}).`); }   // fail() moves on to the nearest direct receiver
+      return live || retry ? endSession(relayMsg()) : fail(`needs this site’s relay, which is used up for today (it resets in ${untilReset()}).${signUpNudge()}`); }   // fail() moves on to the nearest direct receiver
     if (e.code === 4429) return endSession({
       'relay full': 'This site’s relay is full right now. Try again in a few minutes.',
     }[e.reason] || 'Too many connections from your network through this site right now. Close other SkyDial tabs or wait a minute.');
