@@ -7,7 +7,7 @@
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
 <!-- Sign-in (Supabase, shared with Pigs Gonna Blow). The address and publishable key are public by design; row security protects the data. -->
 <meta name="accounts" content="on" data-url="https://ljnshaoruygijgtcokwv.supabase.co" data-key="sb_publishable_N0dbDj1DwnHrluNRyDE6TQ_ReKaYogG" data-captcha="0x4AAAAAAGZ8aKUfrxVESyl0">
-<meta name="app-version" content="1.15.3" data-date="2026-12-01">
+<meta name="app-version" content="1.15.4" data-date="2026-12-01">
 <title>SkyDial</title>
 <meta name="description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c151d'/%3E%3Cpath d='M6 46 L18 46 L22 30 L26 46 L32 46 L36 14 L40 46 L46 46 L50 34 L54 46 L58 46' fill='none' stroke='%232fb8a8' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='14' r='4' fill='%23ff7a59'/%3E%3C/svg%3E">
@@ -40,7 +40,7 @@ h2{font-size:24px;line-height:1.1;margin:0 0 14px}
 .sub{color:var(--mute);margin:0;max-width:62ch}
 header.band{padding-bottom:14px}
 .stage{position:relative;height:clamp(340px,58vh,620px);background:radial-gradient(ellipse at 50% 30%,#14293a,#0a1219 70%);border-block:1px solid var(--line)}
-.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:crosshair}
 .hud{position:absolute;left:max(4vw,16px);top:16px;pointer-events:none;text-shadow:0 2px 12px #000}
 .dial{font-size:clamp(34px,6vw,56px);font-weight:600;line-height:1;letter-spacing:.02em;white-space:nowrap}
 .dial small{font-size:.38em;color:var(--mute);margin-left:6px}
@@ -92,7 +92,7 @@ label.next{border-radius:8px;outline:2px solid var(--coral);outline-offset:4px;b
 #miniBar #fabListen{padding:0 14px;white-space:nowrap}
 #miniBar #fabListen.next{animation:nextGlow 1.6s ease-out infinite}
 #miniFreq{width:6.2em;min-height:46px;box-sizing:border-box;text-align:center;font:600 16px "Chakra Petch",sans-serif;background:#0b151d;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 4px}
-@media(max-width:380px){#miniBar{gap:4px;padding:5px}#miniBar .btn{padding:0 7px;font-size:14px}#miniBar #fabListen{padding:0 10px}#miniFreq{width:5.6em;font-size:15px}}
+@media(max-width:380px){#miniBar{gap:4px;padding:5px}#miniBar .btn{padding:0 7px;font-size:14px}#miniBar #fabListen{padding:0 10px}#miniFreq{width:5.25em;font-size:16px}}
 body.fabOn{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:39;width:max-content;max-width:min(560px,calc(100vw - 32px));
   padding:12px 16px;border-radius:12px;background:#15283a;border:1px solid var(--line);color:var(--ink);font-size:15px;line-height:1.4;box-shadow:0 8px 26px rgba(0,0,0,.5);cursor:pointer}
@@ -111,7 +111,7 @@ label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;ga
 #host{width:min(340px,100%)}
 .picker{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;margin-top:16px}
 .globeBox{position:relative;height:400px;border-radius:14px;background:radial-gradient(circle at 50% 45%,#15304200,#0a1219 75%),#0c151d;border:1px solid var(--line);overflow:hidden}
-.globeBox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.globeBox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
 .gzoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}
 .gzoom .btn{min-width:44px;padding:0;font-size:22px;line-height:1;background:#0c151dcc}
 .gzoom #gSpin svg{width:16px;height:16px;fill:currentColor;display:block;margin:auto}
@@ -119,7 +119,7 @@ label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;ga
 .gtip.left{transform:translate(calc(-100% - 14px),-50%)}
 .gtip[hidden]{display:none}
 .gtip b{display:block;font-size:14px;font-weight:600}
-.legend{position:absolute;left:12px;top:10px;display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);pointer-events:none}
+.legend{position:absolute;left:12px;top:10px;max-width:calc(100% - 84px);display:flex;flex-wrap:wrap;gap:4px 12px;padding:3px 9px;border-radius:9px;background:#0c151dd9;font-size:13px;color:var(--mute);pointer-events:none;z-index:1}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 .dirnote{position:absolute;left:12px;bottom:8px;right:12px;margin:0;font-size:13px;color:var(--mute);pointer-events:none}
 .livecount{min-height:calc(14px * 1.55 + 10px);display:inline-flex;align-items:center;gap:7px;margin:10px 0 0;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:#0c151d;font-size:14px;color:var(--ink)}
@@ -229,7 +229,7 @@ label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;ga
 #acctDlg p a{color:var(--teal)}
 #acctDlg p b{color:var(--ink);word-break:break-all}
 #acctDlg label{display:block;margin-bottom:14px}
-#acctDlg input{display:block;width:100%;margin-top:6px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#0c151d;color:var(--ink);font:inherit}
+#acctDlg input{display:block;width:100%;margin-top:6px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#0c151d;color:var(--ink);font:inherit;font-size:16px}   /* 16px: iPhones zoom the page into a smaller field */
 #acctDlg #acctCode{font-size:22px;letter-spacing:.2em}
 #acctDlg form>.btn.main{width:100%}
 #acctDlg .row{margin-top:12px}
@@ -237,6 +237,16 @@ label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;ga
 #acctDlg #acctCaptcha{display:flex;justify-content:center;margin:0 -20px}   /* Cloudflare's box is at least 300px: room for it on a narrow phone */
 #acctDlg #acctCaptcha:not(:empty){margin-top:12px}
 #acctDlg #acctCaptcha[hidden]{display:none}
+/* One column in reading order: the "Verify you are human" box sits above the button it unlocks, and the message under
+   both. Signing in (rather than "See what you get") puts the email box first and the comparison after it. */
+#acctDlg[open]{display:flex;flex-direction:column}
+#acctDlg[open]>*,#acctEmailForm>*{flex-shrink:0}
+#acctEmailForm:not([hidden]){display:contents}
+#acctDlg #acctCaptcha{order:1}
+#acctDlg #acctCaptcha:not(:empty){margin-bottom:12px}
+#acctEmailForm>.btn.main{order:2}
+#acctDlg #acctMsg{order:3}
+#acctDlg.signin #acctPerks{order:4;margin-top:18px}
 #acctMsg{margin:14px 0 0!important;color:var(--ink)!important}
 /* What a free account gets you: the comparison in the dialog (from PERKS), and a one-line pitch on the landing page */
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -268,7 +278,7 @@ label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;ga
 #miniBar .btn.logit svg{width:20px;height:20px}
 #miniBar .btn.logit.done::after{content:none}
 #miniBar .btn.logit.done{color:var(--teal);border-color:var(--teal)}
-@media(max-width:430px){body.logon #miniBar{gap:4px;padding:5px}body.logon #miniBar .btn{padding:0 7px;font-size:14px}body.logon #miniBar #fabListen{padding:0 10px}body.logon #miniFreq{width:5.4em;font-size:15px}body.logon #miniBar .btn.logit{width:40px;padding:0}}
+@media(max-width:430px){body.logon #miniBar{gap:4px;padding:5px}body.logon #miniBar .btn{padding:0 7px;font-size:14px}body.logon #miniBar #fabListen{padding:0 10px}body.logon #miniFreq{width:5.05em;font-size:16px}body.logon #miniBar .btn.logit{width:40px;padding:0}}
 #logNote{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:41;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;width:max-content;max-width:min(560px,calc(100vw - 32px));
   padding:8px 8px 8px 16px;border-radius:12px;background:#15283a;border:1px solid var(--teal);color:var(--ink);font-size:15px;line-height:1.4;box-shadow:0 8px 26px rgba(0,0,0,.5)}
 #logNote[hidden]{display:none}
@@ -450,6 +460,9 @@ camera.position.set(0, 4.4, 8.4);
 const controls = new OrbitControls(camera, canvas);
 controls.target.set(0, 0.2, 0.6); controls.enablePan = false; controls.enableDamping = true;
 controls.minDistance = 4; controls.maxDistance = 14; controls.maxPolarAngle = Math.PI * 0.47;
+// On a phone the 3D views fill most of the screen: an up or down swipe on them scrolls the page (OrbitControls would
+// keep every touch), while a sideways drag, a pinch and a tap still reach them.
+canvas.style.touchAction = 'pan-y';
 
 const texData = new Uint8Array(BINS * ROWS);
 const tex = new THREE.DataTexture(texData, BINS, ROWS, THREE.RedFormat, THREE.UnsignedByteType);
@@ -680,7 +693,7 @@ function setListening(on) { listening = on; resetIdle();
   if (!on && hunt) stopHunt('Stopped looking for a voice: it needs Listen on to hear them.');
   for (const id of ['power', 'fabListen']) { $(id).textContent = on ? '■ Stop' : '▶ Listen'; $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', on); } }
 let powerSeen = true;   // are the real controls (Listen, tuning) on screen?
-new IntersectionObserver(es => { for (const e of es) powerSeen = e.isIntersecting; }, { threshold: .6 }).observe($('controls'));
+new IntersectionObserver(es => { for (const e of es) powerSeen = e.isIntersecting; }, { threshold: .6 }).observe($('power'));   // the button, not the whole block: on a phone that's taller than the screen shows at once
 let connectSeen = true;   // is the real Connect button on screen?
 new IntersectionObserver(es => { for (const e of es) connectSeen = e.isIntersecting; }, { threshold: .6 }).observe($('connect'));
 $('fabListen').onclick = () => $('power').click();
@@ -714,10 +727,13 @@ const FT8 = [1840, 3573, 5357, 7074, 10136, 14074, 18100, 21074, 24915, 28074]; 
 const TIME = [2500e3, 3330e3, 5000e3, 7850e3, 10000e3, 14670e3, 15000e3, 20000e3];     // WWV/WWVH/CHU and friends
 const bandsAt = f => BANDS.filter(b => f >= b[0] && f <= b[1]);
 const det = { rows: [], lo: 0, hi: 0, skip: 0, fresh: 0 }, found = new Map();
+// The signal last tuned from the list, the waterfall or Find a voice, and where that left the dial: its row stays the
+// one you're on even when a later measurement puts the voice a kHz the other side.
+let tunedKey = null, tunedAt = null;
 let sigOn = false, scan = null, sigKey = 0;
 // The log book (set up further down, only with the accounts switch on). view: 'wf' | 'sig' | 'log'; radioView: the last of
 // the first two, for coming back from Log; voiceAt: where Find a voice last heard someone; liveOrigin: the receiver now live.
-let logOn = false, logSigned = false, voiceAt = null, view = 'sig', radioView = 'sig', savedView = null, liveOrigin = null;
+let logOn = false, logSigned = false, voiceAt = null, view = 'sig', radioView = 'sig', liveOrigin = null;
 function detAdd(row) {
   if (det.lo !== st.lo || det.hi !== st.hi) { if (sigOn || scan) detFinalize(); det.rows = []; det.lo = st.lo; det.hi = st.hi; det.skip = wfTrust ? 0 : 4; }
   if (det.skip > 0) { det.skip--; return; }      // rows still in flight from the previous span
@@ -858,7 +874,10 @@ function detFinalize() {
       || (voice && /Voice|voices/.test(s.type) && Math.abs(s.tune - c.tune) < 1500))) { hit = s; break; }   // one station, measured twice
     if (hit && hit.seen === now) { hit.snr = Math.max(hit.snr, snr); return; }      // already reported in this pass
     found.set(hit ? hit.key : ++sigKey, { key: hit ? hit.key : sigKey, f, width, snr, band, group, seen: now, ...c,
-      ...(hit && { heardAt: hit.heardAt, quietAt: hit.quietAt, notVoice: hit.notVoice }) });   // keep what Find a voice learnt about it
+      ...(hit && { heardAt: hit.heardAt, quietAt: hit.quietAt, notVoice: hit.notVoice }),   // keep what Find a voice learnt about it
+      // A voice you're tuned to, or one Find a voice heard, keeps its dial: SSB estimates near a half kHz flip between
+      // the whole kHz either side, and the row would then disagree with the frequency you're listening on.
+      ...(hit && voice && /Voice|voices/.test(hit.type) && (hit.key === tunedKey || hit.heardAt) && Math.abs(hit.tune - c.tune) <= 1000 && { tune: hit.tune, mode: hit.mode }) });
   };
   // 1. FT8: every station on a dial frequency shares one entry; then leave those bins out.
   for (const d of FT8) { const a = binOf(d * 1000 + 150), z = binOf(d * 1000 + 3100); if (z < 0 || a >= BINS) continue;
@@ -979,7 +998,7 @@ function renderSignals(force) {
   const sel = $('sigBand'), want = sel.value;
   const opts = `<option value="">All bands (${all.length})</option>` + [...counts].sort((a, b) => b[1] - a[1]).map(([k, c]) => `<option value="${k}">${k} (${c})</option>`).join('');
   if (opts !== bandHtml && document.activeElement !== sel) { bandHtml = opts; sel.innerHTML = opts; sel.value = counts.has(want) ? want : ''; }  // never while it's open
-  const list = all.filter(s => !sel.value || (s.band.split(' · ')[0] || 'Outside the usual bands') === sel.value).slice(0, 80);
+  const inBand = all.filter(s => !sel.value || (s.band.split(' · ')[0] || 'Outside the usual bands') === sel.value), list = inBand.slice(0, 80);
   const liveReady = snd && wf && wf.readyState === 1;
   $('scanBtn').disabled = !liveReady && !scan;
   if (!scan) $('scanBtn').textContent = liveReady ? 'Map all signals' : 'Map (live receivers only)';   // while scanning, its progress ring owns the label
@@ -988,7 +1007,7 @@ function renderSignals(force) {
     : snd ? 'This receiver stopped sending its waterfall, so new signals can’t be measured. Pick another receiver to scan.'
     : 'Connect to a receiver to see what’s on the air.';
   const ago = s => { const t = (now - s.seen) / 1000; return t < 10 ? 'now' : t < 60 ? '<1 min ago' : `${Math.round(t / 60)} min ago`; };
-  const html = list.length ? list.map(s => `<li${logOn ? ' class="lg"' : ''}><button data-k="${s.key}" class="${Math.abs(st.tune - s.tune) < 400 ? 'on' : ''}">
+  const html = list.length ? list.map(s => `<li${logOn ? ' class="lg"' : ''}><button data-k="${s.key}" class="${Math.abs(st.tune - s.tune) < 400 || (s.key === tunedKey && st.tune === tunedAt) ? 'on' : ''}">
       <span class="sf">${fmtK(s.tune)}<small>kHz</small></span>
       <span class="st"><b>${s.type} · ${s.mode.toUpperCase()}${s.heardAt && now - s.heardAt < 600e3 ? ' <em class="heard">voice heard</em>' : s.quietAt && now - s.quietAt < 600e3 ? ' <em class="quiet">quiet just now</em>' : ''}${s.notVoice ? ' <em class="quiet">steady signal, not speech</em>' : ''}</b><i>${s.band || 'Outside the usual bands'} · ${(s.width / 1000).toFixed(1)} kHz wide</i></span>
       <span class="mt" title="${s.snr} dB above the noise"><i style="width:${Math.min(100, s.snr * 2.5)}%"></i></span>
@@ -997,7 +1016,7 @@ function renderSignals(force) {
       : found.size && !allKinds() ? `No ${KINDS.filter(k => showKinds.has(k[0])).map(k => k[1].toLowerCase()).join(' or ')} heard yet${+$('sigMin').value ? ' at this strength' : ''}.${strong.length ? '' : ' Map all signals to look further.'}${emptyActs(strong.length)}`
       : found.size ? 'Nothing this strong yet. Lower the minimum strength to see fainter signals.'
       : '<span class="spin"></span>Listening for signals… nothing stands above the noise yet.'}</li>`;
-  const more = $('sigMore'), open = $('sigs').classList.contains('all'), mt = open ? 'Show fewer' : `Show all ${list.length}`;
+  const more = $('sigMore'), open = $('sigs').classList.contains('all'), mt = open ? 'Show fewer' : list.length < inBand.length ? `Show the strongest ${list.length} of ${inBand.length}` : `Show all ${list.length}`;   // the list stops at 80
   more.hidden = list.length <= 3; more.setAttribute('aria-expanded', open); if (more.textContent !== mt) more.textContent = mt;
   if (html === sigHtml) return;
   const fk = document.activeElement && document.activeElement.closest && document.activeElement.closest('#sigList button') ? document.activeElement.dataset.k : null;
@@ -1006,7 +1025,7 @@ function renderSignals(force) {
 }
 function tuneToSignal(s) {
   $('mode').value = s.mode; fromList = true; flushAudio();
-  setTune(s.tune);
+  setTune(s.tune); tunedKey = s.key; tunedAt = st.tune;
   const x = (s.tune - st.lo) / (st.hi - st.lo);
   if (x < .25 || x > .75) kiwiCenter();    // outside the middle half: bring it to the middle of the waterfall
   focusOn(s.tune); showGhost(null);
@@ -1081,10 +1100,10 @@ async function huntSlice(me, k, total, band, roam) {
   const heard = [...found.values()].filter(s => s.heardAt && now - s.heardAt < 90e3).map(s => s.tune);
   const spots = sweepSpots([...cands.map(c => c.tune), ...heard]).slice(0, roam ? 4 : 30), n = cands.length + spots.length;
   const prog = (i, weak) => { huntProg = { done: k + i / Math.max(1, n), step: 1 / Math.max(1, n), total, t0: performance.now(),
-    label: roam ? `Stop · ${band}` : weak ? 'Stop · weaker signals' : 'Stop' }; };
+    label: 'Stop searching' }; };   // the button only says how to stop; the status line says where it's listening
   for (let i = 0; i < cands.length; i++) {
     const s = cands[i]; if (hunt !== me) return 'stop';
-    prog(i, false); status(`Listening for a voice on ${fmtK(s.tune)} kHz (${i + 1} of ${cands.length}${roam ? ', ' + band : ''})…`);
+    prog(i, false); status(`Listening for a voice on ${fmtK(s.tune)} kHz (${i + 1} of ${cands.length}${roam ? ` on the ${band} band` : ''})…`);
     const r = await listenAt(me, s); if (hunt !== me || !r) return 'stop';
     const cur = found.get(s.key) || s;                                // the entry may have been re-measured meanwhile
     if (r.voice) { cur.heardAt = Date.now(); delete cur.quietAt; hit('voice'); voiceAt = s.tune; stopHunt(`Someone's talking on ${fmtK(s.tune)} kHz ${s.mode.toUpperCase()}. Tuned in; use ±.1 to fine-tune if it sounds high or low.`); return 'found'; }
@@ -1094,14 +1113,14 @@ async function huntSlice(me, k, total, band, roam) {
   // Weaker activity in the voice segments on screen that never made the list.
   for (let i = 0; i < spots.length; i++) { if (hunt !== me) return 'stop';
     const p = spots[i], s = { key: -1, tune: p.d, mode: p.usb ? 'usb' : 'lsb', type: 'Voice (SSB)' };
-    prog(cands.length + i, true); status(`Trying weaker signals: ${fmtK(p.d)} kHz (${i + 1} of ${spots.length}${roam ? ', ' + band : ''})…`);
+    prog(cands.length + i, true); status(`Trying weaker signals: ${fmtK(p.d)} kHz (${i + 1} of ${spots.length}${roam ? ` on the ${band} band` : ''})…`);
     const r = await listenAt(me, s); if (hunt !== me || !r) return 'stop';
     if (r.voice) {   // add it to the list so it can be found again
       p.d = wholeKhz(p.d, p.usb); s.tune = p.d; huntTuning = true; setTune(p.d); huntTuning = false;   // onto the round kHz it's most likely on (and tell the receiver)
       const f = p.usb ? p.d + 1500 : p.d - 1500;
       hit('voice'); voiceAt = p.d;
       found.set(++sigKey, { key: sigKey, f, width: 2400, snr: Math.round(p.m / 3), band: bandsAt(f).map(x => x[2]).join(' · '), group: null, seen: Date.now(),
-        type: 'Voice (SSB)', mode: s.mode, tune: p.d, heardAt: Date.now() });
+        type: 'Voice (SSB)', mode: s.mode, tune: p.d, heardAt: Date.now() }); tunedKey = sigKey; tunedAt = st.tune;
       stopHunt(`Someone's talking on ${fmtK(p.d)} kHz ${s.mode.toUpperCase()} (a weaker signal). Tuned in; use ±.1 to fine-tune if it sounds high or low.`); return 'found'; }
   }
   return n;
@@ -1121,14 +1140,14 @@ async function findVoice() {
   const me = hunt = {}, start = { tune: st.tune, mode: $('mode').value }, plan = roamPlan(), total = 1 + plan.length; huntMax = 0; applyGain();   // speakers off until someone is found
   // Pressed just after connecting or tuning: let the slice on screen fill in first. It's never visited again (the plan
   // skips it), so judging it on a nearly empty waterfall would pass over a talker right in front of you.
-  huntProg = { done: 0, step: 0, total, t0: performance.now(), label: 'Stop' };
+  huntProg = { done: 0, step: 0, total, t0: performance.now(), label: 'Stop searching' };
   renderSignals(true);   // drop the empty Voice list's Find a voice button while it searches
   if (wf && wf.readyState === 1 && !await sliceRows(me)) return;
   let heard = await huntSlice(me, 0, total, '', false); if (typeof heard !== 'number') return;
   // Nobody here: move on through the voice bands. The waterfall follows, so you can see where it's looking.
   for (let k = 0; k < plan.length; k++) { if (hunt !== me) return;
     const { cf, band } = plan[k];
-    huntProg = { done: k + 1, step: 0, total, t0: performance.now(), label: `Stop · ${band}` }; status(`No voices here. Looking on ${band}…`);
+    huntProg = { done: k + 1, step: 0, total, t0: performance.now(), label: 'Stop searching' }; status(`No voices here. Looking on the ${band} ham band…`);
     $('mode').value = ssbMode(cf); flushAudio(); huntTuning = true; setTune(cf); kiwiCenter(); huntTuning = false;
     if (!await sliceRows(me)) return;
     renderSignals(true);
@@ -1145,7 +1164,7 @@ function setView(v) {   // 'wf' | 'sig' | 'log' (true/false: Signals on or off)
   if (v === true) v = 'sig'; else if (v === false) v = 'wf';
   if (v === 'log' && !logOn) v = 'sig';
   const sig = v === 'sig'; view = v; if (v !== 'log') radioView = v;
-  sigOn = sig; try { localStorage.setItem('wr.view', v); } catch {}
+  sigOn = sig; if (v !== 'log') try { localStorage.setItem('wr.view', v); } catch {}   // the radio view is remembered; Log isn't, so connecting shows the radio
   $('viewWf').setAttribute('aria-pressed', v === 'wf'); $('viewSig').setAttribute('aria-pressed', sig); $('viewLog').setAttribute('aria-pressed', v === 'log');
   // Log takes the terrain's place: the radio keeps playing, but the 3D waterfall isn't drawn.
   $('stage').hidden = v === 'log'; if (logOn) logSync();
@@ -1153,7 +1172,11 @@ function setView(v) {   // 'wf' | 'sig' | 'log' (true/false: Signals on or off)
   if (!sig) { showGhost(null); focusTo = 0; } updatePins(); resize();
 }
 $('sigBand').onchange = () => renderSignals(true);
-$('viewWf').onclick = () => setView('wf'); $('viewSig').onclick = () => setView('sig'); $('viewLog').onclick = () => setView('log');
+// On a phone the buttons sit under the panel they switch, often with its top scrolled away: bring the panel up so the
+// tap visibly does something.
+const viewTap = v => () => { setView(v); requestAnimationFrame(() => { const el = $(view === 'sig' ? 'sigs' : view === 'log' ? 'logPanel' : 'stage');
+  if (!el.hidden && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }); };
+$('viewWf').onclick = viewTap('wf'); $('viewSig').onclick = viewTap('sig'); $('viewLog').onclick = viewTap('log');
 // Only re-detect when new rows came in: otherwise old rows would keep being reported as heard "now".
 setInterval(() => {
   // Watchdog: a scan step that hasn't moved on in 12 s (slowed timers, a stuck receiver) ends the scan.
@@ -1208,6 +1231,9 @@ const relayProtocols = () => { const t = relayToken(); return t ? ['skydial', 's
 function swapHtml(el, html, key) { const a = document.activeElement, k = a && el.contains(a) ? a.getAttribute(key) : null;
   el.innerHTML = html; if (k !== null) { const b = el.querySelector(`[${key}="${CSS.escape(k)}"]`); if (b) b.focus(); } }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// Some owners pad their receiver's name with block or box-drawing characters ("███ 0-30 MHz SDR ███"): they read as
+// blank boxes in a list. Drop them (keeping the name if that would leave nothing).
+const tidyNames = list => { for (const r of list) { const n = String(r.name || '').replace(/[\u2500-\u259F]+/g, ' ').replace(/\s+/g, ' ').trim(); if (n) r.name = n; } return list; };
 let dirWait = '', RX = [], dirMode = 'loading', selected = null, tried = new Set(), current = null, fallbackNote = '';
 async function loadDir() {
   // A free Render server sleeps when idle and takes about a minute to wake, so keep trying for a while.
@@ -1221,7 +1247,7 @@ async function loadDir() {
     clearInterval(slow);
     if (res && res.ok) { try { d = await res.json(); } catch {} }
     if (d && Array.isArray(d.receivers) && d.receivers.length) {
-      RX = d.receivers; dirMode = 'server'; checkRelay();
+      RX = tidyNames(d.receivers); dirMode = 'server'; checkRelay();
       const mins = d.updated ? Math.round((Date.now() - Date.parse(d.updated)) / 60000) : null;
       $('dirNote').textContent = `${RX.length} public receivers` + (mins !== null ? ` · list updated ${mins < 2 ? 'just now' : mins + ' min ago'}` : '');
       gDirty = true; renderList(); soonIfLearning(); return;
@@ -1247,7 +1273,7 @@ async function refreshDir() {
   try { const d = await (await fetch(API + '/api/receivers', { cache: 'no-store', signal: AbortSignal.timeout(15000) })).json();
     if (!d || !Array.isArray(d.receivers) || !d.receivers.length) return;
     const keep = r => r && (d.receivers.find(x => x.origin === r.origin) || r);
-    selected = keep(selected); current = keep(current); RX = d.receivers;
+    selected = keep(selected); current = keep(current); RX = tidyNames(d.receivers);
     const mins = d.updated ? Math.round((Date.now() - Date.parse(d.updated)) / 60000) : null;
     $('dirNote').textContent = `${RX.length} public receivers` + (mins !== null ? ` · list updated ${mins < 2 ? 'just now' : mins + ' min ago'}` : '');
     gDirty = true; renderList(); if (selected) select(selected, false, true);   // refresh the card only
@@ -1411,7 +1437,7 @@ function initGlobe() {
   gR = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); gR.setPixelRatio(Math.min(devicePixelRatio, 2));
   gScene = new THREE.Scene(); gCam = new THREE.PerspectiveCamera(38, 1, .005, 50); gCam.position.copy(ll(30, -40, 3.3));
   gCtl = new OrbitControls(gCam, cv); gCtl.enablePan = false; gCtl.enableDamping = true; gCtl.minDistance = 1.06; gCtl.maxDistance = 5;
-  gCtl.rotateSpeed = .5; gCtl.autoRotateSpeed = .35; setSpin(spinWanted);
+  gCtl.rotateSpeed = .5; gCtl.autoRotateSpeed = .35; setSpin(spinWanted); cv.style.touchAction = 'pan-y';   // as the waterfall: a vertical swipe scrolls the page
   // Zooming (wheel, pinch, +/-) leaves the spin alone; dragging the globe round pauses it so you can look somewhere.
   gCtl.addEventListener('start', () => { flight = null; });
   const downs = new Map();
@@ -1763,7 +1789,7 @@ function kiwiOpen(origin, viaRelay, from, retry = 0) {
         // compressed audio: a quarter of the data, decoded exactly
         S.send('SET compression=1'); S.send('SET ident_user=lmnop.games'); kiwiTune(); sendNoise();
         if (!retry) hit(viaRelay ? 'live_relay' : 'live_direct');
-        status(retry ? `Reconnected to ${name}.` : `${fallbackNote ? fallbackNote + ' ' : ''}Connected to ${current ? current.name : 'receiver'}. Tap the terrain to tune; audio plays while Listen is on.`);
+        status(retry ? `Reconnected to ${name}.` : `${fallbackNote ? fallbackNote + ' ' : ''}Connected to ${current ? current.name : 'receiver'}. ${listening ? 'Tap the terrain to tune to another signal.' : 'Tap the terrain to tune; audio plays while Listen is on.'}`);
         wfGuard = setTimeout(() => { if (S === snd && !gotRow) wfWait = false; if (S === snd && !gotRow) status("Connected, but this receiver isn't sending a waterfall right now. Audio still works.", true); }, 8000); }
     } else if (tag === 'SND' && e.data.byteLength > 10) {
       const fl = new Uint8Array(e.data, 3, 1)[0]; if (fl & 0x08) return;   // IQ (raw radio samples): never played as sound
@@ -1823,7 +1849,8 @@ $('connect').onclick = () => {
   if (checking) return disconnect('Cancelled.');
   if (snd && selected && current && selected !== current) return connectRx(selected, false);   // switch receivers
   if (snd || retryTimer) return disconnect('Disconnected.');
-  if (selected) connectRx(selected, false); };
+  // Connect means "let me hear it": Listen comes on with it, inside this tap (browsers only start sound from one).
+  if (selected) { if (!listening) $('power').click(); connectRx(selected, false); } };
 $('connectHost').onclick = () => {
   if (snd) return disconnect('Disconnected.');
   const raw = $('host').value.trim(); const m = /^(?:(wss?|https?):\/\/)?([^/:\s]+)(?::(\d+))?/i.exec(raw);
@@ -1836,7 +1863,7 @@ $('connectHost').onclick = () => {
 $('mode').onchange = () => { flushAudio(); kiwiTune(); };
 initGlobe(); loadDir();
 // Signals sits beside the waterfall by default; the choice is remembered.
-{ let v = null; try { v = localStorage.getItem('wr.view'); } catch {} savedView = v; setView(v === 'wf' ? 'wf' : 'sig'); }   // Log comes back once the log book is set up
+{ let v = null; try { v = localStorage.getItem('wr.view'); } catch {} setView(v === 'wf' ? 'wf' : 'sig'); }
 // Loading indicators follow the app's state, so every path that starts or ends a wait is covered.
 function ring(id, frac, label) {   // a progress ring and percentage on a button, while its job runs
   const b = $(id); if (frac === null) { if (b.hasAttribute('aria-label')) { b.removeAttribute('aria-label'); delete b.dataset.label; } return; }
@@ -1850,6 +1877,7 @@ let landing = true;
 function syncLanding() {
   const want = !(snd || checking || wfWait); if (want === landing) return;
   landing = want; document.body.classList.toggle('landing', want);
+  if (!want && view === 'log') setView(radioView);   // a new receiver session starts on the radio, not the log
   const how = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
   // connecting: scroll up to the radio; session over: bring the message saying why into view (it sits under the list)
   requestAnimationFrame(() => { if (!want) scrollTo({ top: 0, behavior: how }); else $('status').scrollIntoView({ block: 'nearest', behavior: how }); });
@@ -1871,7 +1899,7 @@ function syncBusy() {
   // Real progress only: a spot takes a fixed ~5.7 s to listen to; a scan step ends after 12 waterfall rows or 6 s.
   const hp = hunt && huntProg ? (huntMax = Math.max(huntMax, (huntProg.done + (huntProg.step ?? 1) * Math.min(1, (performance.now() - huntProg.t0) / 5700)) / huntProg.total)) : null;
   const sp = scan ? (Math.max(0, scan.i - 1) + Math.min(1, Math.max(det.lo === st.lo ? det.rows.length / 12 : 0, (performance.now() - scan.at) / 6000))) / scan.plan.length : null;
-  ring('voiceBtn', hp, huntProg ? huntProg.label : 'Stop'); ring('scanBtn', sp, 'Stop map');
+  ring('voiceBtn', hp, huntProg ? huntProg.label : 'Stop searching'); ring('scanBtn', sp, 'Stop map');
   tog('voiceBtn', hunt && hp === null); tog('scanBtn', false); tog('sigNote', scan); tog('dirNote', dirMode === 'loading');
   $('globeLoad').hidden = dirMode !== 'loading'; if (dirWait && $('globeLoadText').textContent !== dirWait) $('globeLoadText').textContent = dirWait;
   // The overlay is a live region: screen readers hear each new message once. The scan's percentage sits in an
@@ -2028,7 +2056,7 @@ let account = null, acctOn = false, acctDown = false;   // the signed-in state (
     const likelyIn = storedSession(meta.dataset.url, k => localStorage.getItem(k));
     const drawPerks = () => { const a = relayAllow || RELAY_ALLOW; $('acctPerks').innerHTML = perksTable(PLANS, PERKS, a, esc); $('perkText').textContent = PITCH(a); };
     onRelayAllow = drawPerks; drawPerks();
-    $('perkMore').onclick = () => btn.click();
+    let perksFirst = false; $('perkMore').onclick = () => { perksFirst = true; btn.click(); };
     const hashMsg = linkError(location.hash);
     // The link back from the email comes here; keep ?accounts on it while the switch is only on for testers.
     const back = returnTo(location.origin, location.pathname, meta?.content === 'on');
@@ -2054,14 +2082,14 @@ let account = null, acctOn = false, acctDown = false;   // the signed-in state (
       // Cloudflare's box: on the email step, and on the code step only while it wants a tick (for "Send again").
       $('acctCaptcha').hidden = !!s || (step !== 'email' && !asking); $('acctWho').textContent = email; $('acctSentTo').textContent = sentTo;
       // While the box wants a tick (signed out only), say why it's there in place of the usual message.
-      const ask = asking && !s, shown = ask ? 'Tick “Verify you are human” below to send the sign-in email.' : msg;
+      const ask = asking && !s, shown = ask ? 'Tick “Verify you are human” above to send the sign-in email.' : msg;
       $('acctMsg').textContent = shown; $('acctMsg').classList.toggle('err', !ask && msgErr); $('acctMsg').hidden = !shown;
       for (const b of dlg.querySelectorAll('button[type=submit]')) b.disabled = busy;
       const wait = Math.ceil((resendAt - Date.now()) / 1000);
       $('acctResend').disabled = busy || wait > 0; $('acctResend').textContent = wait > 0 ? `Send again (${wait} s)` : 'Send again';
     }
     setInterval(() => { if (dlg.open && step === 'code') draw(); }, 1000);
-    btn.onclick = () => { if (unavailable) return; if (meta.dataset.captcha && !account?.session) loadCaptcha(); if (!dlg.open) { if (!account?.session && !msgErr) msg = ''; draw(); dlg.showModal(); } };
+    btn.onclick = () => { if (unavailable) return; if (meta.dataset.captcha && !account?.session) loadCaptcha(); if (!dlg.open) { dlg.classList.toggle('signin', !perksFirst); if (!account?.session && !msgErr) msg = ''; draw(); dlg.showModal(); } perksFirst = false; };
     $('acctClose').onclick = () => dlg.close();
     dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });   // a tap on the backdrop
     async function sendTo(email) {
@@ -2160,6 +2188,13 @@ function cleanEntry(r) {
 const isDup = (prev, e) => !!prev && prev.rx_origin === e.rx_origin && prev.mode === e.mode && Math.abs(prev.freq_hz - e.freq_hz) <= 100
   && Date.parse(e.heard_at) - Date.parse(prev.heard_at) >= 0 && Date.parse(e.heard_at) - Date.parse(prev.heard_at) < 10e3;
 const logBand = e => (e.band || '').split(' · ')[0] || 'Outside the usual bands';
+// The receiver's name and place, leaving out the parts of the place its name already says
+// ("0-30 MHz SDR, ZL1ROT, Rotorua" + "ZL1ROT Rotorua, New Zealand" → "0-30 MHz SDR, ZL1ROT, Rotorua · New Zealand").
+function rxLabel(name, loc) {
+  const words = new Set(String(name || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean));
+  const rest = String(loc || '').split(',').map(p => p.trim()).filter(p => p && !p.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).every(w => words.has(w)));
+  return [name, rest.join(', ')].filter(Boolean).join(' · ') || null;
+}
 const byNewest = (a, b) => Date.parse(b.heard_at) - Date.parse(a.heard_at);
 const logFilter = (entries, f) => entries.filter(e => (!f.band || logBand(e) === f.band) && (!f.rx || e.rx_origin === f.rx) && (!f.notes || !!(e.notes || '').trim()));
 function logTotals(entries) {
@@ -2213,7 +2248,9 @@ function makeLogStore(sb) {
   const T = () => sb.from('skydial_log');
   const run = async f => { try { const r = await f(); return r.error ? { error: r.error, status: r.status, retry: logRetryable(r) } : { ok: true, data: r.data }; }
     catch (e) { return { error: { message: String(e?.message || e) }, status: 0, retry: true }; } };
-  const edit = (id, f) => run(() => T().update(logPick(f, LOG_MINE)).eq('id', id));
+  // .select('id') returns the rows it changed: none means the entry was deleted (on another device, say), not saved.
+  const edit = async (id, f) => { const r = await run(() => T().update(logPick(f, LOG_MINE)).eq('id', id).select('id'));
+    return r.ok && Array.isArray(r.data) && !r.data.length ? { ok: true, gone: true } : r; };
   return {
     async list() {
       const out = [];
@@ -2241,7 +2278,7 @@ function logAuth(s) {
   if (uid === LOG.uid && !first) return;
   if (LOG.uid && LOG.uid !== uid) try { localStorage.removeItem(qKey(LOG.uid)); } catch {}
   clearTimeout(LOG.retryT); clearTimeout(LOG.editT); LOG.edit = null; if ($('logEntry').open) $('logEntry').close();
-  Object.assign(LOG, { uid, entries: null, err: '', q: [], last: null, undo: null, shown: 200, offline: false, html: '' }); logSigned = !!uid;
+  Object.assign(LOG, { uid, entries: null, loadedAt: 0, err: '', q: [], last: null, undo: null, shown: 200, offline: false, html: '' }); logSigned = !!uid;
   if (uid) { try { const q = JSON.parse(localStorage.getItem(qKey(uid)) || '[]'); if (Array.isArray(q)) LOG.q = q.filter(o => o && (o.t === 'add' ? o.e?.id : o.id)); } catch {}
     logLoad(); logFlush(); }
   else LOG.landOpen = false;
@@ -2251,8 +2288,9 @@ async function logLoad() {
   const uid = LOG.uid; if (!uid || !LOG.db || LOG.loading) return;
   LOG.loading = true; LOG.err = ''; logRender();
   const r = await LOG.db.list(); LOG.loading = false; if (uid !== LOG.uid) return;
-  if (r.error) LOG.err = r.retry ? 'Couldn’t reach your account to load the log. Check your connection.' : `Couldn’t load your log: ${r.error.message}`;
-  else LOG.entries = logMerge(r.data, LOG.q);
+  if (r.error) { if (!LOG.entries) LOG.err = r.retry ? 'Couldn’t reach your account to load the log. Check your connection.' : `Couldn’t load your log: ${r.error.message}`; }
+  else { LOG.entries = logMerge(r.data, LOG.q); LOG.loadedAt = Date.now();
+    if (LOG.last && !logFind(LOG.last.id)) LOG.last = null; }
   logRender(); logSync();
 }
 const logFind = id => LOG.entries?.find(e => e.id === id) || LOG.q.find(o => o.t === 'add' && o.e.id === id)?.e || null;
@@ -2272,6 +2310,12 @@ async function logFlush() {
         LOG.retryT = setTimeout(logFlush, 15e3); return; }
       LOG.offline = false;
       LOG.q = LOG.q.filter(o => o !== op); qSave();   // an op changed while it was on its way (an edit folded into it) stays, and goes again
+      if (r.gone && op.t === 'edit') {   // deleted elsewhere: say so rather than show a change that wasn't saved
+        LOG.q = LOG.q.filter(o => opId(o) !== op.id); qSave();
+        if (LOG.entries) LOG.entries = LOG.entries.filter(e => e.id !== op.id);
+        if (LOG.last?.id === op.id) LOG.last = null;
+        if (LOG.edit === op.id) { LOG.edit = null; $('logEntry').close(); }
+        logNote('That entry was deleted on another device or tab, so this change wasn’t saved.', { err: true, ms: 12000 }); logSync(); continue; }
       if (r.error) { console.error('[log]', r.error);
         if (op.t === 'add' && !LOG.q.some(o => opId(o) === op.e.id) && LOG.entries) LOG.entries = LOG.entries.filter(e => e.id !== op.e.id);
         logNote(esc(logErrMsg(r.error)), { err: true, ms: 9000 }); }
@@ -2279,18 +2323,30 @@ async function logFlush() {
   } finally { LOG.flushing = false; logRender(); }
 }
 addEventListener('online', () => { if (logOn) logFlush(); });
-// The small note at the bottom: "Logged … · Add details", "Deleted · Undo", or why the log book can't be used yet.
-let logNoteT = null;
-function logNote(html, { err = false, ms = 6000 } = {}) {
-  const n = $('logNote'); n.innerHTML = html; n.classList.toggle('err', err); n.hidden = false; $('toast').hidden = true;
-  clearTimeout(logNoteT); logNoteT = setTimeout(() => { n.hidden = true; }, ms);
+// Coming back to this tab (or window) picks up what you logged, changed or deleted on another device or tab meanwhile.
+// Not while the editor is open or changes are still on their way, and not more than once every 10 s.
+function logRefresh() {
+  if (!logOn || !LOG.uid || !LOG.entries || LOG.loading || LOG.flushing || LOG.q.length || document.hidden || $('logEntry').open || Date.now() - (LOG.loadedAt || 0) < 10e3) return;
+  logLoad();
 }
+document.addEventListener('visibilitychange', logRefresh); addEventListener('focus', logRefresh);
+// The small note at the bottom: "Logged … · Add details", "Deleted · Undo", or why the log book can't be used yet.
+// Notes with a button (Add details, Undo) stay 12 s, and never go while the pointer or keyboard focus is on them.
+let logNoteT = null, logNoteMs = 0, logNoteHeld = false;
+function logNoteTimer(ms) { clearTimeout(logNoteT); logNoteT = logNoteHeld ? null : setTimeout(() => { $('logNote').hidden = true; }, ms); }
+function logNote(html, { err = false, ms = /<button/.test(html) ? 12000 : 6000 } = {}) {
+  const n = $('logNote'); n.innerHTML = html; n.classList.toggle('err', err); n.hidden = false; $('toast').hidden = true;
+  logNoteMs = ms; logNoteHeld = false; logNoteTimer(ms);   // a new note starts its own clock (a click can hide the last one under the pointer)
+}
+{ const n = $('logNote'), hold = on => { logNoteHeld = on; if (!n.hidden) logNoteTimer(Math.min(logNoteMs, 4000)); };
+  n.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') hold(true); }); n.addEventListener('pointerleave', () => hold(n.contains(document.activeElement)));
+  n.addEventListener('focusin', () => hold(true)); n.addEventListener('focusout', e => { if (!n.contains(e.relatedTarget)) hold(n.matches(':hover')); }); }
 const GATE = 'Create a free lmnop.games account to use the log book.';
 function gateText() {
   return acctDown ? 'Sign-in is unavailable right now, so the log book can’t open. The radio works as usual.'
     : !LOG.ready ? 'Sign-in is still loading. Try again in a moment.' : GATE;
 }
-function logGateNote() { logNote(esc(gateText()) + (LOG.ready && !acctDown ? ' <button class="btn main" data-act="signin">Sign in</button>' : ''), { ms: 9000 }); }
+function logGateNote() { logNote(esc(gateText()) + (LOG.ready && !acctDown ? ' <button class="btn main" data-act="signin">Sign in</button>' : '')); }
 $('logNote').onclick = e => { const b = e.target.closest('button'); if (!b) return;
   const act = b.dataset.act; $('logNote').hidden = true;
   if (act === 'signin') $('acctBtn').click();
@@ -2329,7 +2385,8 @@ function logSync() {
   if (!landing) LOG.landOpen = false;
   const show = landing ? LOG.landOpen : view === 'log', was = !$('logPanel').hidden;
   $('logPanel').hidden = !show; $('logClose').hidden = !landing;
-  if (show && !was) { if (LOG.uid && !LOG.entries && !LOG.err) logLoad(); LOG.html = ''; logRender(); }
+  if (show && !was) { if (LOG.uid && !LOG.entries && !LOG.err) logLoad(); LOG.html = ''; logRender(); logRefresh(); }
+  else if (show) logRender();   // the empty log's hint follows whether you're connected
 }
 // Opens your log from anywhere: over the receiver picker before connecting, or as the Log view while listening.
 function logShow() {
@@ -2348,7 +2405,7 @@ function logRender() {
   $('logGate').hidden = signed; $('logCtl').hidden = !ok || !all.length; $('logCsv').hidden = !ok || !all.length;
   if (!signed) { const h = `<p>${esc(gateText())}</p>${LOG.ready && !acctDown ? '<button class="btn main" data-act="signin">Sign in</button>' : ''}`;
     if ($('logGate').dataset.html !== h) { $('logGate').dataset.html = h; $('logGate').innerHTML = h; } }
-  $('logTotals').textContent = ok ? logTotals(all) || 'Nothing logged yet.' : signed ? '' : 'Saved to your free lmnop.games account.';
+  $('logTotals').textContent = ok ? logTotals(all) : signed ? '' : 'Saved to your free lmnop.games account.';
   // Filter menus from your own entries, busiest first.
   const count = (key, name) => { const m = new Map(); for (const e of all) { const k = key(e); const c = m.get(k) || [name(e), 0]; c[1]++; m.set(k, c); } return [...m].sort((a, b) => b[1][1] - a[1][1]); };
   const bands = count(logBand, logBand), rxs = count(e => e.rx_origin || '', e => e.rx_name || hostOf(e.rx_origin || '') || 'Unknown receiver');
@@ -2360,6 +2417,8 @@ function logRender() {
   $('logNotes').checked = f.notes;
   const list = logFilter(all, f), filtered = f.band || f.rx || f.notes;
   $('logCount').textContent = filtered ? `${list.length.toLocaleString()} of ${all.length.toLocaleString()}` : '';
+  const csvLabel = filtered ? `Export ${list.length.toLocaleString()} as CSV` : 'Export CSV';   // the CSV holds what the filters show
+  if ($('logCsv').textContent !== csvLabel) $('logCsv').textContent = csvLabel;
   const waiting = new Set(LOG.q.map(opId));
   const row = e => `<li><button class="le" data-id="${esc(e.id)}"><span class="lt">${esc(whenLocal(e.heard_at))}${waiting.has(e.id) ? ' <span class="pend">· not saved yet</span>' : ''}</span>
     <span class="lf">${fmt(e.freq_hz)}<small>kHz ${e.mode.toUpperCase()}</small></span>
@@ -2367,7 +2426,7 @@ function logRender() {
     <span class="lr">${e.rating ? `<span role="img" aria-label="${e.rating} of 5 stars">${starText(e.rating)}</span>` : ''}${e.sinpo ? `<small>SINPO ${e.sinpo}</small>` : ''}</span></button><button class="ldel" data-del="${esc(e.id)}" aria-label="Delete ${fmt(e.freq_hz)} kHz, ${esc(whenLocal(e.heard_at))}" title="Delete">${TRASH_ICON}</button></li>`;
   const html = !signed ? '' : LOG.err && !LOG.entries ? `<li class="empty">${esc(LOG.err)} <button class="btn" data-act="reload">Try again</button></li>`
     : !LOG.entries ? '<li class="empty"><span class="spin"></span>Loading your log…</li>'
-    : !all.length ? '<li class="empty">Nothing logged yet. Connect to a receiver and tap Log it to save what you’re hearing.</li>'
+    : !all.length ? `<li class="empty">Nothing logged yet. ${snd ? 'Tap Log it' : 'Connect to a receiver and tap Log it'} to save what you’re hearing.</li>`
     : !list.length ? '<li class="empty">No entries match these filters.</li>'
     : list.slice(0, LOG.shown).map(row).join('');
   if (html !== LOG.html) { LOG.html = html; swapHtml($('logList'), html, 'data-id'); }
@@ -2398,7 +2457,7 @@ function logOpen(e) {
   const d = new Date(e.heard_at), utc = e.heard_at.slice(11, 16) + ' UTC';
   const rec = [['When', `${d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} (${utc})`], ['Frequency', `${fmt(e.freq_hz)} kHz ${e.mode.toUpperCase()}`],
     ['Band', e.band], ['Sounded like', e.kind], ['Strength', e.snr_db !== null ? `${e.snr_db} dB above the noise` : null],
-    ['Receiver', [e.rx_name, e.rx_loc].filter(Boolean).join(' · ') || null], ['Address', e.rx_origin]].filter(r => r[1]);
+    ['Receiver', rxLabel(e.rx_name, e.rx_loc)], ['Address', e.rx_origin]].filter(r => r[1]);
   $('leRec').innerHTML = rec.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   $('leStation').value = e.station || ''; $('leLang').value = e.language || ''; $('leNotes').value = e.notes || '';
   leRating = e.rating || null; leStars();
@@ -2438,7 +2497,7 @@ function logDelete(id) {
   if (LOG.entries) LOG.entries = LOG.entries.filter(x => x.id !== id);
   if (LOG.last?.id === id) LOG.last = null;
   LOG.undo = { e, i: Math.max(0, i) }; logQueue({ t: 'del', id });
-  logNote('Deleted. <button class="btn" data-act="undo">Undo</button>', { ms: 8000 }); logRender(); logSync();
+  logNote('Deleted. <button class="btn" data-act="undo">Undo</button>'); logRender(); logSync();
 }
 // Go back there: the same receiver, frequency and mode, through the normal connect path (free-slot check, the receiver
 // owner's "no apps" setting, relay rules, fallback), so owners' limits are respected as always.
@@ -2459,7 +2518,7 @@ if (acctOn) {
   logOn = true; $('viewLog').hidden = false; document.body.classList.add('logon');
   $('fabLog').innerHTML = LOG_ICON; for (const id of ['logIt', 'logVoice']) $(id).innerHTML = LOG_ICON + 'Log it';
   try { const f = JSON.parse(localStorage.getItem('wr.logFilter') || 'null'); if (f && typeof f === 'object') LOG.filt = { band: String(f.band || ''), rx: String(f.rx || ''), notes: !!f.notes }; } catch {}
-  if (savedView === 'log') setView('log'); else renderSignals(true);
+  renderSignals(true);
   logSync(); logRender();
 }
 
