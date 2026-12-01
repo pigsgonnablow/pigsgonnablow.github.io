@@ -7,7 +7,7 @@
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
 <!-- Sign-in (Supabase, shared with Pigs Gonna Blow). The address and publishable key are public by design; row security protects the data. -->
 <meta name="accounts" content="on" data-url="https://ljnshaoruygijgtcokwv.supabase.co" data-key="sb_publishable_N0dbDj1DwnHrluNRyDE6TQ_ReKaYogG" data-captcha="0x4AAAAAAGZ8aKUfrxVESyl0">
-<meta name="app-version" content="1.15.4" data-date="2026-12-01">
+<meta name="app-version" content="1.15.5" data-date="2026-12-01">
 <title>SkyDial</title>
 <meta name="description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c151d'/%3E%3Cpath d='M6 46 L18 46 L22 30 L26 46 L32 46 L36 14 L40 46 L46 46 L50 34 L54 46 L58 46' fill='none' stroke='%232fb8a8' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='14' r='4' fill='%23ff7a59'/%3E%3C/svg%3E">
@@ -771,9 +771,16 @@ function fft(re, im) { const n = re.length;
       const tr = re[v] * c - im[v] * sn, ti = re[v] * sn + im[v] * c; re[v] = re[u] - tr; im[v] = im[u] - ti; re[u] += tr; im[u] += ti; } } }
 // The decision, calibrated on real audio (see test/speech.test.mjs for the measurements): KOA 850 kHz talk in AM and
 // in USB, on frequency and tuned 0.3–0.6 kHz off; empty 20 m; 20 m data signals. Rhythm does most of the separating;
-// loudness swings stay small under receiver AGC and transmitter audio processing. It leans towards catching speech:
-// a wrong stop costs one tap ("Find another voice"), a miss costs the voice.
+// loudness swings stay small under receiver AGC and transmitter audio processing. It leans towards catching speech;
+// isClear below decides what Find a voice announces.
 const isVoice = r => r.syllabic >= .45 && r.voiced >= .1 && r.pitchMove >= .05 && r.range >= 2.5 && r.spread >= 400;
+// Speech-like is not enough to announce "Someone's talking". On live ham bands (1 Dec 2026: UK, Irish and German
+// receivers on 40, 80 and 160 m in the evening, US and Canadian ones on 20 and 40 m by day; every spot also checked
+// with a speech detector) about half of what isVoice passed was noise, fading carriers and squeaky mistuned audio.
+// Speech you can follow stands clear of the noise between words (loudness swing 8 dB or more; the speech measured
+// 8-19 dB, nearly all the noise that passed 2.5-6 dB) and has a voice's harmonics, which show as a peak in the cepstrum
+// at the pitch period (speech mostly 4.5-9; noise 3.6-4.2). Speech-like but not clear: a fallback, never announced.
+const isClear = r => r.voice && r.range >= 8 && r.harmonic >= 4.45;
 function speechScore(chunks, rate) {
   const x = new Float32Array(chunks.reduce((n, c) => n + c.length, 0)); let o = 0; for (const c of chunks) { x.set(c, o); o += c.length; }
   const fl = Math.round(rate * .02), E = [];
@@ -808,9 +815,23 @@ function speechScore(chunks, rate) {
       const rr = c / Math.sqrt(ee * e1 + 1e-12); if (rr > best) { best = rr; bl = L; } }
     if (best >= .5) pitches.push(Math.log2(rate / bl)); }
   const pm = pitches.reduce((a, b) => a + b, 0) / (pitches.length || 1);
+  // harmonics: voiced speech is a comb of harmonics f0 apart (still f0 apart when SSB is tuned a little off), which
+  // puts a peak in the cepstrum (the spectrum of the log spectrum) at the pitch period. Noise has none; a lone tone none.
+  // The median over the louder 512-sample frames of the peak (66-300 Hz) over the cepstrum's mean there.
+  const NC = 512, ca = Math.round(rate / 300), cz = Math.min(NC / 2 - 1, Math.round(rate / 66)), cf = [], cps = [];
+  for (let i = 0; i + NC <= x.length; i += NC / 2) { let e = 0; for (let j = 0; j < NC; j++) e += x[i + j] ** 2; cf.push([e, i]); }
+  const cthr = cf.length ? [...cf].sort((a, b) => a[0] - b[0])[Math.floor(cf.length * .6)][0] : 0;
+  for (const [e, i] of cf) { if (e < cthr || e <= 0) continue;
+    const re = new Float64Array(NC), im = new Float64Array(NC);
+    for (let j = 0; j < NC; j++) re[j] = x[i + j] * (.5 - .5 * Math.cos(2 * Math.PI * j / NC)); fft(re, im);
+    for (let j = 0; j < NC; j++) { const f = (j <= NC / 2 ? j : NC - j) * rate / NC; re[j] = f > 250 && f < 3000 ? Math.log(re[j] * re[j] + im[j] * im[j] + 1e-12) : 0; im[j] = 0; }
+    fft(re, im); let mx = 0, sm = 0;
+    for (let q = ca; q <= cz; q++) { const c = Math.hypot(re[q], im[q]); mx = Math.max(mx, c); sm += c; }
+    cps.push(mx / (sm / (cz - ca + 1))); }
+  cps.sort((a, b) => a - b);
   const r = { syllabic: syl / tot, range, spread: at(.9) - at(.1), voiced: loud ? pitches.length / loud : 0,
-    pitchMove: pitches.length > 3 ? Math.sqrt(pitches.reduce((a, b) => a + (b - pm) ** 2, 0) / pitches.length) : 0 };
-  r.voice = isVoice(r);
+    pitchMove: pitches.length > 3 ? Math.sqrt(pitches.reduce((a, b) => a + (b - pm) ** 2, 0) / pitches.length) : 0, harmonic: cps.length ? cps[cps.length >> 1] : 0 };
+  r.voice = isVoice(r); r.clear = isClear(r);
   return r;
 }
 // SSB dial estimates are good to about ±250 Hz (one waterfall column is ~230 Hz). Operators often sit on round
@@ -1069,11 +1090,12 @@ function sweepSpots(skip) {
   }
   return out.sort((x, y) => y.m - x.m).slice(0, 30);
 }
-if (/[?&]debug\b/.test(location.search)) window.__wr = { det, found, sweepSpots, st, get gain() { return gain ? gain.gain.value : null; }, handsOff: ms => { lastAct = Date.now() - ms; }, get head() { return head; }, get spinning() { return !!(gCtl && gCtl.autoRotate); }, pick: o => select(RX.find(r => r.origin === o), true), pickAt: (x, y) => pickAt(x, y) };   // for tests and troubleshooting
+if (/[?&]debug\b/.test(location.search)) window.__wr = { det, found, sweepSpots, st, get gain() { return gain ? gain.gain.value : null; }, handsOff: ms => { lastAct = Date.now() - ms; }, get head() { return head; }, get spinning() { return !!(gCtl && gCtl.autoRotate); }, pick: o => select(RX.find(r => r.origin === o), true), set huntCap(v) { huntCap = v; }, pickAt: (x, y) => pickAt(x, y) };   // for tests and troubleshooting
 // Find a voice: one press, a person talking. It listens first to the voices on screen (and any a recent map found),
 // then to fainter activity in the voice segments on screen; if nobody is talking there, it moves the receiver through
 // the ham voice bands, busiest first for the time of day where the receiver is, and does the same on each.
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+let huntCap = 240e3;   // stop moving on to other bands after 4 minutes: the bands come busiest first, so it's unlikely to get better
 function roamPlan() {
   if (!wf || wf.readyState !== 1) return [];
   const span = kiwiBw / 2 ** ZOOM, here = (st.lo + st.hi) / 2, d = new Date(), lon = current && Number.isFinite(+current.lon) && current.lon !== null ? +current.lon : null;
@@ -1106,8 +1128,8 @@ async function huntSlice(me, k, total, band, roam) {
     prog(i, false); status(`Listening for a voice on ${fmtK(s.tune)} kHz (${i + 1} of ${cands.length}${roam ? ` on the ${band} band` : ''})…`);
     const r = await listenAt(me, s); if (hunt !== me || !r) return 'stop';
     const cur = found.get(s.key) || s;                                // the entry may have been re-measured meanwhile
-    if (r.voice) { cur.heardAt = Date.now(); delete cur.quietAt; hit('voice'); voiceAt = s.tune; stopHunt(`Someone's talking on ${fmtK(s.tune)} kHz ${s.mode.toUpperCase()}. Tuned in; use ±.1 to fine-tune if it sounds high or low.`); return 'found'; }
-    cur.quietAt = Date.now();
+    if (r.clear) { cur.heardAt = Date.now(); delete cur.quietAt; hit('voice'); voiceAt = s.tune; stopHunt(`Someone's talking on ${fmtK(s.tune)} kHz ${s.mode.toUpperCase()}. Tuned in; use ±.1 to fine-tune if it sounds high or low.`); return 'found'; }
+    cur.quietAt = Date.now(); nearMiss(me, r, s);
     if (r.range < 3 && r.syllabic < .2 && r.voiced < .1 && r.spread > 300) cur.notVoice = Date.now();   // perfectly steady: a data signal, not a pause in a conversation
   }
   // Weaker activity in the voice segments on screen that never made the list.
@@ -1115,16 +1137,20 @@ async function huntSlice(me, k, total, band, roam) {
     const p = spots[i], s = { key: -1, tune: p.d, mode: p.usb ? 'usb' : 'lsb', type: 'Voice (SSB)' };
     prog(cands.length + i, true); status(`Trying weaker signals: ${fmtK(p.d)} kHz (${i + 1} of ${spots.length}${roam ? ` on the ${band} band` : ''})…`);
     const r = await listenAt(me, s); if (hunt !== me || !r) return 'stop';
-    if (r.voice) {   // add it to the list so it can be found again
-      p.d = wholeKhz(p.d, p.usb); s.tune = p.d; huntTuning = true; setTune(p.d); huntTuning = false;   // onto the round kHz it's most likely on (and tell the receiver)
-      const f = p.usb ? p.d + 1500 : p.d - 1500;
-      hit('voice'); voiceAt = p.d;
-      found.set(++sigKey, { key: sigKey, f, width: 2400, snr: Math.round(p.m / 3), band: bandsAt(f).map(x => x[2]).join(' · '), group: null, seen: Date.now(),
-        type: 'Voice (SSB)', mode: s.mode, tune: p.d, heardAt: Date.now() }); tunedKey = sigKey; tunedAt = st.tune;
-      stopHunt(`Someone's talking on ${fmtK(p.d)} kHz ${s.mode.toUpperCase()} (a weaker signal). Tuned in; use ±.1 to fine-tune if it sounds high or low.`); return 'found'; }
+    if (!r.clear) { nearMiss(me, r, s); continue; }
+    // someone clear: add them to the list so they can be found again
+    p.d = wholeKhz(p.d, p.usb); s.tune = p.d; huntTuning = true; setTune(p.d); huntTuning = false;   // onto the round kHz it's most likely on (and tell the receiver)
+    const f = p.usb ? p.d + 1500 : p.d - 1500;
+    hit('voice'); voiceAt = p.d;
+    found.set(++sigKey, { key: sigKey, f, width: 2400, snr: Math.round(p.m / 3), band: bandsAt(f).map(x => x[2]).join(' · '), group: null, seen: Date.now(),
+      type: 'Voice (SSB)', mode: s.mode, tune: p.d, heardAt: Date.now() }); tunedKey = sigKey; tunedAt = st.tune;
+    stopHunt(`Someone's talking on ${fmtK(p.d)} kHz ${s.mode.toUpperCase()} (a weaker signal). Tuned in; use ±.1 to fine-tune if it sounds high or low.`); return 'found';
   }
   return n;
 }
+// Speech-like but too faint or garbled to announce: the best of these is where the search ends up if nobody is clear.
+function nearMiss(me, r, s) { if (!r.voice) return; const v = r.range + 4 * r.harmonic;
+  if (!me.near || v > me.near.v) me.near = { v, tune: s.tune, mode: s.mode }; }
 // Wait until 12 rows of the slice on screen have come in (a few seconds at most), so the detector has something to go on.
 // false: the search was stopped meanwhile.
 async function sliceRows(me) {
@@ -1145,7 +1171,8 @@ async function findVoice() {
   if (wf && wf.readyState === 1 && !await sliceRows(me)) return;
   let heard = await huntSlice(me, 0, total, '', false); if (typeof heard !== 'number') return;
   // Nobody here: move on through the voice bands. The waterfall follows, so you can see where it's looking.
-  for (let k = 0; k < plan.length; k++) { if (hunt !== me) return;
+  const t0 = performance.now(); let k = 0;
+  for (; k < plan.length && performance.now() - t0 < huntCap; k++) { if (hunt !== me) return;
     const { cf, band } = plan[k];
     huntProg = { done: k + 1, step: 0, total, t0: performance.now(), label: 'Stop searching' }; status(`No voices here. Looking on the ${band} ham band…`);
     $('mode').value = ssbMode(cf); flushAudio(); huntTuning = true; setTune(cf); kiwiCenter(); huntTuning = false;
@@ -1154,7 +1181,11 @@ async function findVoice() {
     const r = await huntSlice(me, k + 1, total, band, true); if (typeof r !== 'number') return; heard += r;
   }
   if (hunt !== me) return;
-  const where = plan.length ? ` across ${plan.length + 1} parts of the voice bands` : '';
+  const where = k ? ` across ${k + 1} parts of the voice bands` : '', near = me.near;
+  if (near) {   // nobody clear: leave the radio on the likeliest talker rather than nowhere, and say it may be faint
+    $('mode').value = near.mode; flushAudio(); huntTuning = true; setTune(near.tune); kiwiCenter(); huntTuning = false;
+    stopHunt(`Listened to ${heard} spot${heard === 1 ? '' : 's'}${where}: nobody clear right now. Tuned to the likeliest, ${fmtK(near.tune)} kHz ${near.mode.toUpperCase()}; it may be faint or garbled. Try again in a minute.`);
+    return; }
   stopHunt(heard || plan.length ? `Listened to ${heard} spot${heard === 1 ? '' : 's'}${where}: nobody talking right now. Conversations come and go; try again in a minute.`
     : 'No voice signals to try here. Tune to a ham band (20 m in the day, 40 or 80 m in the evening), then try again.');
   if (plan.length) { $('mode').value = start.mode; flushAudio(); setTune(start.tune); kiwiCenter(); }   // back where you were
