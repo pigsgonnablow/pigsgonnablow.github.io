@@ -6,8 +6,8 @@
 <!-- Where the SkyDial server runs. Empty = same site as this page. e.g. https://radio.lmnop.games -->
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
 <!-- Sign-in (Supabase, shared with Pigs Gonna Blow). The address and publishable key are public by design; row security protects the data. -->
-<meta name="accounts" content="off" data-url="https://ljnshaoruygijgtcokwv.supabase.co" data-key="sb_publishable_N0dbDj1DwnHrluNRyDE6TQ_ReKaYogG" data-captcha="0x4AAAAAAGZ8aKUfrxVESyl0">
-<meta name="app-version" content="1.15.2" data-date="2026-12-01">
+<meta name="accounts" content="on" data-url="https://ljnshaoruygijgtcokwv.supabase.co" data-key="sb_publishable_N0dbDj1DwnHrluNRyDE6TQ_ReKaYogG" data-captcha="0x4AAAAAAGZ8aKUfrxVESyl0">
+<meta name="app-version" content="1.15.3" data-date="2026-12-01">
 <title>SkyDial</title>
 <meta name="description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c151d'/%3E%3Cpath d='M6 46 L18 46 L22 30 L26 46 L32 46 L36 14 L40 46 L46 46 L50 34 L54 46 L58 46' fill='none' stroke='%232fb8a8' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='14' r='4' fill='%23ff7a59'/%3E%3C/svg%3E">
@@ -187,7 +187,9 @@ label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;ga
 .siglist .mt i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--gold))}
 .siglist .ag{font-size:13px;color:var(--mute);text-align:right;white-space:nowrap}
 .siglist .empty{color:var(--mute);padding:10px 2px;max-width:60ch}
-.siglist .empty button.showall{display:inline-flex;width:auto;margin-top:10px;min-height:44px;padding:0 16px;align-items:center;border-color:var(--teal);color:var(--ink);font-weight:600}
+.siglist .empty .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.siglist .empty button.showall{display:inline-flex;width:auto;min-height:44px;padding:0 16px;align-items:center;border-color:var(--teal);color:var(--ink);font-weight:600}
+.siglist .empty button.showall.main{border-color:var(--coral);color:#1a0d08}
 @media(max-width:600px){.siglist button{grid-template-columns:6.6em minmax(0,1fr);}.siglist .mt{grid-column:1/3}.siglist .ag{display:none}.sigs{padding-top:84px}}
 /* Phones: the panel is part of the page (no scroll box inside the page to get stuck in) and short: the strongest three
    signals, the one you're tuned to in place of the third, and "Show all" for the rest. Its height stays the same while
@@ -961,6 +963,9 @@ $('sigList').addEventListener('pointerleave', () => { showGhost(null); sigHover 
 $('sigList').addEventListener('focusin', e => { const b = e.target.closest('button'); const s = b && found.get(+b.dataset.k); showGhost(s ? s.tune : null); });
 $('sigList').addEventListener('pointerdown', () => { sigPress = true; });
 for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => setTimeout(() => { sigPress = false; }, 50));
+// Under "No voice heard yet": Find a voice (the same search as the button under the frequency) and Show all.
+const emptyActs = n => { const fv = showKinds.has('voice') && snd && !hunt;
+  return fv || n ? `<span class="acts">${fv ? '<button class="btn main showall" data-findvoice>Find a voice</button>' : ''}${n ? `<button class="btn showall" data-showall>Show all ${n} here</button>` : ''}</span>` : ''; };
 function renderSignals(force) {
   if (!sigOn || ((sigPress || sigHover) && !force)) return;   // don't reorder the list under a finger or the pointer
   const now = Date.now(); for (const [k, s] of found) if (now - s.seen > 15 * 60e3) found.delete(k);
@@ -989,7 +994,7 @@ function renderSignals(force) {
       <span class="mt" title="${s.snr} dB above the noise"><i style="width:${Math.min(100, s.snr * 2.5)}%"></i></span>
       <span class="ag">${s.snr} dB · ${ago(s)}</span></button>${logOn ? `<button class="logsig" data-logk="${s.key}" aria-label="Log ${fmtK(s.tune)} kHz" title="Log it"${logSigned ? '' : ' aria-disabled="true"'}>${LOG_ICON}</button>` : ''}</li>`).join('')
     : `<li class="empty">${!liveReady && !found.size ? 'Nothing yet. Connect to a receiver first.'
-      : found.size && !allKinds() ? `No ${KINDS.filter(k => showKinds.has(k[0])).map(k => k[1].toLowerCase()).join(' or ')} heard yet${+$('sigMin').value ? ' at this strength' : ''}.${strong.length ? ` <button class="btn showall" data-showall>Show all ${strong.length} here</button>` : ' Map all signals to look further.'}`
+      : found.size && !allKinds() ? `No ${KINDS.filter(k => showKinds.has(k[0])).map(k => k[1].toLowerCase()).join(' or ')} heard yet${+$('sigMin').value ? ' at this strength' : ''}.${strong.length ? '' : ' Map all signals to look further.'}${emptyActs(strong.length)}`
       : found.size ? 'Nothing this strong yet. Lower the minimum strength to see fainter signals.'
       : '<span class="spin"></span>Listening for signals… nothing stands above the noise yet.'}</li>`;
   const more = $('sigMore'), open = $('sigs').classList.contains('all'), mt = open ? 'Show fewer' : `Show all ${list.length}`;
@@ -1008,6 +1013,7 @@ function tuneToSignal(s) {
 }
 $('sigList').onclick = e => { const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.logk !== undefined) { const s = found.get(+b.dataset.logk); if (s) logNow(s); return; }   // the row's log icon: log it, don't retune
+  if (b.dataset.findvoice !== undefined) { findVoice(); return; }   // the empty Voice list's shortcut to the main button
   if (b.dataset.showall !== undefined) { showKinds = new Set(KINDS.map(K => K[0])); saveFilters(); renderSignals(true); updatePins(); return; }   // a remembered filter hid everything here
   const s = found.get(+b.dataset.k); if (!s) return;
   if (scan) endScan(); if (hunt) stopHunt();
@@ -1116,6 +1122,7 @@ async function findVoice() {
   // Pressed just after connecting or tuning: let the slice on screen fill in first. It's never visited again (the plan
   // skips it), so judging it on a nearly empty waterfall would pass over a talker right in front of you.
   huntProg = { done: 0, step: 0, total, t0: performance.now(), label: 'Stop' };
+  renderSignals(true);   // drop the empty Voice list's Find a voice button while it searches
   if (wf && wf.readyState === 1 && !await sliceRows(me)) return;
   let heard = await huntSlice(me, 0, total, '', false); if (typeof heard !== 'number') return;
   // Nobody here: move on through the voice bands. The waterfall follows, so you can see where it's looking.
@@ -1884,8 +1891,9 @@ setInterval(syncBusy, 200); syncBusy();
   fetch(API + '/healthz', { cache: 'no-store' }).then(r => r.json()).then(h => { if (h.version) $('srvVer').textContent = ` · server v${h.version}`; }).catch(() => {}); }
 
 /* ---------- accounts ---------- */
-// Sign-in (Supabase, the Pigs Gonna Blow project: one account for both sites). Off until the log book is ready:
-// <meta name="accounts" content="off">; ?accounts turns it on in this browser, ?accounts=off turns it back off.
+// Sign-in (Supabase, the Pigs Gonna Blow project: one account for both sites). On for everyone with
+// <meta name="accounts" content="on">. With content="off", ?accounts turns it on in one browser (for testers) and
+// ?accounts=off turns it back off.
 // While it's off, supabase.js is never even downloaded. Pure parts first (unit-tested), the page glue after.
 function accountsSwitch(meta, search, stored) {   // → { on, store: '1' | null | undefined (leave as is) }
   const q = new URLSearchParams(search || '');
