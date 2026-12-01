@@ -7,7 +7,7 @@
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
 <!-- Sign-in (Supabase, shared with Pigs Gonna Blow). The address and publishable key are public by design; row security protects the data. -->
 <meta name="accounts" content="off" data-url="https://ljnshaoruygijgtcokwv.supabase.co" data-key="sb_publishable_N0dbDj1DwnHrluNRyDE6TQ_ReKaYogG" data-captcha="0x4AAAAAAGZ8aKUfrxVESyl0">
-<meta name="app-version" content="1.14.8" data-date="2026-11-30">
+<meta name="app-version" content="1.15.0" data-date="2026-11-30">
 <title>SkyDial</title>
 <meta name="description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c151d'/%3E%3Cpath d='M6 46 L18 46 L22 30 L26 46 L32 46 L36 14 L40 46 L46 46 L50 34 L54 46 L58 46' fill='none' stroke='%232fb8a8' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='14' r='4' fill='%23ff7a59'/%3E%3C/svg%3E">
@@ -45,6 +45,8 @@ header.band{padding-bottom:14px}
 .dial{font-size:clamp(34px,6vw,56px);font-weight:600;line-height:1;letter-spacing:.02em;white-space:nowrap}
 .dial small{font-size:.38em;color:var(--mute);margin-left:6px}
 .what{margin-top:6px;font-size:15px;color:var(--gold)}
+/* Find a voice: the one-press way to hear a person, over the radio in both views */
+.hero{position:absolute;left:max(4vw,16px);top:calc(clamp(34px,6vw,56px) + 54px);z-index:3;min-height:48px;padding:0 22px;font-size:17px;border-radius:24px;box-shadow:0 6px 22px #0009}
 .span{position:absolute;right:max(4vw,16px);bottom:12px;color:var(--mute);font-size:13px;pointer-events:none}
 .hint{position:absolute;left:max(4vw,16px);bottom:12px;color:var(--mute);font-size:13px;pointer-events:none}
 .deck{background:var(--deck);border-bottom:1px solid var(--line)}
@@ -316,11 +318,12 @@ body.fabOn #logNote{bottom:calc(76px + env(safe-area-inset-bottom))}
     <div class="sighead"><div><b>On the air</b><span id="sigNote">Frequencies with real activity, strongest first, measured from the spectrum.</span></div>
       <div class="sigctl"><select id="sigBand" aria-label="Show band"><option value="">All bands</option></select>
         <select id="sigMin" aria-label="Minimum strength"><option value="0">Any strength</option><option value="15">15 dB or more</option><option value="25">25 dB or more</option><option value="35">35 dB or more</option></select>
-        <button class="btn" id="scanBtn">Scan all bands</button><button class="btn main" id="voiceBtn">Find a voice</button><button class="btn logit" id="logVoice" hidden>Log it</button></div></div>
+        <button class="btn" id="scanBtn">Map all signals</button><button class="btn logit" id="logVoice" hidden>Log it</button></div></div>
     <div class="chips" id="sigKinds" role="group" aria-label="Show these kinds of signal"></div>
     <ol class="siglist" id="sigList"></ol>
   </div>
   <div class="hud"><div class="dial" id="dial">7 030.00<small>kHz</small></div><div class="what" id="what">Pick a receiver below</div></div>
+  <button class="btn main hero" id="voiceBtn" title="Listens across the ham bands and stops where someone is talking">Find a voice</button>
   <div class="loadover" id="stageLoad" role="status" hidden><span class="spin" id="stageSpin"></span><span class="pring" id="stageRing" hidden></span><span id="stageLoadText">Connecting…</span></div>
   <div class="hint">Drag to orbit · tap a ridge to tune · ← → to nudge</div>
   <div class="span" id="spanLbl">9 533 – 9 767 kHz · not connected</div>
@@ -920,9 +923,9 @@ function renderSignals(force) {
   const list = all.filter(s => !sel.value || (s.band.split(' · ')[0] || 'Outside the usual bands') === sel.value).slice(0, 80);
   const liveReady = snd && wf && wf.readyState === 1;
   $('scanBtn').disabled = !liveReady && !scan;
-  if (!scan) $('scanBtn').textContent = liveReady ? 'Scan all bands' : 'Scan (live receivers only)';   // while scanning, its progress ring owns the label
-  $('sigNote').textContent = scan ? `Scanning ${bandsAt((det.lo + det.hi) / 2).map(b => b[2]).join(' · ') || 'between bands'} (${scan.i} of ${scan.plan.length})…`
-    : liveReady ? 'Measured from this receiver’s spectrum, strongest first. Tap one to tune and listen; Scan all bands looks beyond the current slice.'
+  if (!scan) $('scanBtn').textContent = liveReady ? 'Map all signals' : 'Map (live receivers only)';   // while scanning, its progress ring owns the label
+  $('sigNote').textContent = scan ? `Mapping ${bandsAt((det.lo + det.hi) / 2).map(b => b[2]).join(' · ') || 'between bands'} (${scan.i} of ${scan.plan.length})…`
+    : liveReady ? 'Measured from this receiver’s spectrum, strongest first. Tap one to tune and listen; Map all signals looks across every band.'
     : snd ? 'This receiver stopped sending its waterfall, so new signals can’t be measured. Pick another receiver to scan.'
     : 'Connect to a receiver to see what’s on the air.';
   const ago = s => { const t = (now - s.seen) / 1000; return t < 10 ? 'now' : t < 60 ? '<1 min ago' : `${Math.round(t / 60)} min ago`; };
@@ -932,7 +935,7 @@ function renderSignals(force) {
       <span class="mt" title="${s.snr} dB above the noise"><i style="width:${Math.min(100, s.snr * 2.5)}%"></i></span>
       <span class="ag">${s.snr} dB · ${ago(s)}</span></button>${logOn ? `<button class="logsig" data-logk="${s.key}" aria-label="Log ${fmtK(s.tune)} kHz" title="Log it"${logSigned ? '' : ' aria-disabled="true"'}>${LOG_ICON}</button>` : ''}</li>`).join('')
     : `<li class="empty">${!liveReady && !found.size ? 'Nothing yet. Connect to a receiver first.'
-      : found.size && !allKinds() ? `No ${KINDS.filter(k => showKinds.has(k[0])).map(k => k[1].toLowerCase()).join(' or ')} heard yet${+$('sigMin').value ? ' at this strength' : ''}.${strong.length ? ` <button class="btn showall" data-showall>Show all ${strong.length} here</button>` : ' Scan all bands to look further.'}`
+      : found.size && !allKinds() ? `No ${KINDS.filter(k => showKinds.has(k[0])).map(k => k[1].toLowerCase()).join(' or ')} heard yet${+$('sigMin').value ? ' at this strength' : ''}.${strong.length ? ` <button class="btn showall" data-showall>Show all ${strong.length} here</button>` : ' Map all signals to look further.'}`
       : found.size ? 'Nothing this strong yet. Lower the minimum strength to see fainter signals.'
       : '<span class="spin"></span>Listening for signals… nothing stands above the noise yet.'}</li>`;
   if (html === sigHtml) return;
@@ -986,47 +989,84 @@ function sweepSpots(skip) {
   return out.sort((x, y) => y.m - x.m).slice(0, 30);
 }
 if (/[?&]debug\b/.test(location.search)) window.__wr = { det, found, sweepSpots, st, handsOff: ms => { lastAct = Date.now() - ms; }, get head() { return head; }, get spinning() { return !!(gCtl && gCtl.autoRotate); }, pick: o => select(RX.find(r => r.origin === o), true), pickAt: (x, y) => pickAt(x, y) };   // for tests and troubleshooting
-async function findVoice() {
-  if (hunt) return stopHunt('Stopped listening for voices.');
-  huntProg = null;
-  if (!snd) return status('Connect to a receiver first.', true);
-  if (scan) endScan();
-  const now = Date.now(), min = +$('sigMin').value;
+// Find a voice: one press, a person talking. It listens first to the voices on screen (and any a recent map found),
+// then to fainter activity in the voice segments on screen; if nobody is talking there, it moves the receiver through
+// the ham voice bands, busiest first for the time of day where the receiver is, and does the same on each.
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function roamPlan() {
+  if (!wf || wf.readyState !== 1) return [];
+  const span = kiwiBw / 2 ** ZOOM, here = (st.lo + st.hi) / 2, d = new Date(), lon = current && Number.isFinite(+current.lon) && current.lon !== null ? +current.lon : null;
+  const hr = lon === null ? d.getHours() : ((d.getUTCHours() + d.getUTCMinutes() / 60 + lon / 15) % 24 + 24) % 24;
+  // by the low edge of each band's voice segment, in MHz: the high bands by day, the low ones by night
+  const order = hr >= 8 && hr < 18 ? [14, 18, 21, 7, 24, 28, 3, 5, 1] : [7, 3, 14, 1, 5, 18, 21, 24, 28], out = [];
+  const add = cf => { if (cf - span / 2 < 0 || cf + span / 2 > kiwiBw) return;
+    if (current && (cf < current.lo || cf > current.hi)) return;
+    if (Math.abs(cf - here) < span * .7 || out.some(o => Math.abs(o.cf - cf) < span * .7)) return;
+    out.push({ cf, band: (bandsAt(cf).find(x => x[3] === 'ham') || [, , ''])[2].replace(/ ham$/, '') }); };
+  for (const mhz of order) { const seg = VOICE.find(([a]) => Math.floor(a / 1e6) === mhz); if (!seg) continue; const [a, b] = seg;
+    if (b - a <= span) add((a + b) / 2);
+    else for (let cf = a + span / 2; ; cf += span) { add(Math.min(cf, b - span / 2)); if (cf + span / 2 >= b) break; } }
+  return out;
+}
+// Listen through one slice: its voice signals, then fainter spots. k: how many slices are done, of total.
+// 'found', 'stop' (interrupted) or how many spots it listened to.
+async function huntSlice(me, k, total, band, roam) {
+  detFinalize(); const now = Date.now(), min = +$('sigMin').value;
   const cands0 = [...found.values()].filter(s => kindOf(s) === 'voice' && s.snr >= min && !(s.quietAt && now - s.quietAt < 90e3) && !(s.heardAt && now - s.heardAt < 90e3)   // press again: the next one
-      && ((s.tune > st.lo && s.tune < st.hi) || now - s.seen < 120e3))   // on screen, or seen in the last 2 minutes (a scan): not stale entries from another band
+      && ((s.tune > st.lo && s.tune < st.hi) || (!roam && now - s.seen < 120e3)))   // on screen, or seen in the last 2 minutes (a map): not stale entries from another band
     .sort((a, b) => (b.snr - (now - b.seen) / 12e3) - (a.snr - (now - a.seen) / 12e3));
-  const cands = distinct(cands0).slice(0, 12);   // two estimates of one voice round to the same dial: listen there once
-  if (!cands.length && !sweepSpots([]).length) return status(found.size ? 'No voice signals to try here. Tune to a ham band (20 m in the day, 40 or 80 m in the evening), or press Scan all bands, then try again.'
-    : 'Nothing found yet. Tune to a ham band or press Scan all bands, then Find a voice.', true);
-  if (!listening) $('power').click();
-  const me = hunt = { n: cands.length }; huntMax = 0;
-  const est = cands.length + sweepSpots(cands.map(c => c.tune)).length;   // both passes, for one honest percentage
+  const cands = distinct(cands0).slice(0, roam ? 6 : 12);   // two estimates of one voice round to the same dial: listen there once
+  const heard = [...found.values()].filter(s => s.heardAt && now - s.heardAt < 90e3).map(s => s.tune);
+  const spots = sweepSpots([...cands.map(c => c.tune), ...heard]).slice(0, roam ? 4 : 30), n = cands.length + spots.length;
+  const prog = (i, weak) => { huntProg = { done: k + i / Math.max(1, n), step: 1 / Math.max(1, n), total, t0: performance.now(),
+    label: roam ? `Stop · ${band}` : weak ? 'Stop · weaker signals' : 'Stop' }; };
   for (let i = 0; i < cands.length; i++) {
-    const s = cands[i]; if (hunt !== me) return;
-    huntProg = { done: i, total: est, t0: performance.now(), weak: false };
-    status(`Listening for a voice on ${fmtK(s.tune)} kHz (${i + 1} of ${cands.length})…`);
-    const r = await listenAt(me, s); if (hunt !== me || !r) return;
+    const s = cands[i]; if (hunt !== me) return 'stop';
+    prog(i, false); status(`Listening for a voice on ${fmtK(s.tune)} kHz (${i + 1} of ${cands.length}${roam ? ', ' + band : ''})…`);
+    const r = await listenAt(me, s); if (hunt !== me || !r) return 'stop';
     const cur = found.get(s.key) || s;                                // the entry may have been re-measured meanwhile
-    if (r && r.voice) { cur.heardAt = Date.now(); delete cur.quietAt; hit('voice'); voiceAt = s.tune; stopHunt(`Someone's talking on ${fmtK(s.tune)} kHz ${s.mode.toUpperCase()}. Tuned in; use ±.1 to fine-tune if it sounds high or low.`); return; }
+    if (r.voice) { cur.heardAt = Date.now(); delete cur.quietAt; hit('voice'); voiceAt = s.tune; stopHunt(`Someone's talking on ${fmtK(s.tune)} kHz ${s.mode.toUpperCase()}. Tuned in; use ±.1 to fine-tune if it sounds high or low.`); return 'found'; }
     cur.quietAt = Date.now();
-    if (r && r.range < 3 && r.syllabic < .2 && r.voiced < .1 && r.spread > 300) cur.notVoice = Date.now();   // perfectly steady: a data signal, not a pause in a conversation
+    if (r.range < 3 && r.syllabic < .2 && r.voiced < .1 && r.spread > 300) cur.notVoice = Date.now();   // perfectly steady: a data signal, not a pause in a conversation
   }
-  // Second pass: weaker activity in the voice segments on screen that never made the list.
-  const spots = sweepSpots([...cands.map(c => c.tune), ...[...found.values()].filter(s => s.heardAt && now - s.heardAt < 90e3).map(s => s.tune)]);
-  for (let i = 0; i < spots.length; i++) { if (hunt !== me) return;
+  // Weaker activity in the voice segments on screen that never made the list.
+  for (let i = 0; i < spots.length; i++) { if (hunt !== me) return 'stop';
     const p = spots[i], s = { key: -1, tune: p.d, mode: p.usb ? 'usb' : 'lsb', type: 'Voice (SSB)' };
-    huntProg = { done: cands.length + i, total: cands.length + spots.length, t0: performance.now(), weak: true };
-    status(`Trying weaker signals: ${fmtK(p.d)} kHz (${i + 1} of ${spots.length})…`);
-    const r = await listenAt(me, s); if (hunt !== me || !r) return;
+    prog(cands.length + i, true); status(`Trying weaker signals: ${fmtK(p.d)} kHz (${i + 1} of ${spots.length}${roam ? ', ' + band : ''})…`);
+    const r = await listenAt(me, s); if (hunt !== me || !r) return 'stop';
     if (r.voice) {   // add it to the list so it can be found again
       p.d = wholeKhz(p.d, p.usb); s.tune = p.d; huntTuning = true; setTune(p.d); huntTuning = false;   // onto the round kHz it's most likely on (and tell the receiver)
       const f = p.usb ? p.d + 1500 : p.d - 1500;
       hit('voice'); voiceAt = p.d;
       found.set(++sigKey, { key: sigKey, f, width: 2400, snr: Math.round(p.m / 3), band: bandsAt(f).map(x => x[2]).join(' · '), group: null, seen: Date.now(),
         type: 'Voice (SSB)', mode: s.mode, tune: p.d, heardAt: Date.now() });
-      stopHunt(`Someone's talking on ${fmtK(p.d)} kHz ${s.mode.toUpperCase()} (a weaker signal). Tuned in; use ±.1 to fine-tune if it sounds high or low.`); return; }
+      stopHunt(`Someone's talking on ${fmtK(p.d)} kHz ${s.mode.toUpperCase()} (a weaker signal). Tuned in; use ±.1 to fine-tune if it sounds high or low.`); return 'found'; }
   }
-  stopHunt(`Listened to ${cands.length + spots.length} spot${cands.length + spots.length > 1 ? 's' : ''}: nobody talking right now. Conversations come and go; try again in a minute, or tune to another band.`);
+  return n;
+}
+async function findVoice() {
+  if (hunt) return stopHunt('Stopped looking for a voice.');
+  huntProg = null;
+  if (!snd) return status('Connect to a receiver first.', true);
+  if (scan) endScan();
+  if (!listening) $('power').click();
+  const me = hunt = {}, start = { tune: st.tune, mode: $('mode').value }, plan = roamPlan(), total = 1 + plan.length; huntMax = 0;
+  let heard = await huntSlice(me, 0, total, '', false); if (typeof heard !== 'number') return;
+  // Nobody here: move on through the voice bands. The waterfall follows, so you can see where it's looking.
+  for (let k = 0; k < plan.length; k++) { if (hunt !== me) return;
+    const { cf, band } = plan[k];
+    huntProg = { done: k + 1, step: 0, total, t0: performance.now(), label: `Stop · ${band}` }; status(`No voices here. Looking on ${band}…`);
+    $('mode').value = ssbMode(cf); flushAudio(); huntTuning = true; setTune(cf); kiwiCenter(); huntTuning = false;
+    // Stay until 12 rows of the new slice have come in (a few seconds), so the detector has something to go on.
+    for (const t0 = performance.now(); performance.now() - t0 < 6000 && !(det.lo === st.lo && det.rows.length >= 12);) { await sleep(250); if (hunt !== me) return; }
+    renderSignals(true);
+    const r = await huntSlice(me, k + 1, total, band, true); if (typeof r !== 'number') return; heard += r;
+  }
+  if (hunt !== me) return;
+  const where = plan.length ? ` across ${plan.length + 1} parts of the voice bands` : '';
+  stopHunt(heard || plan.length ? `Listened to ${heard} spot${heard === 1 ? '' : 's'}${where}: nobody talking right now. Conversations come and go; try again in a minute.`
+    : 'No voice signals to try here. Tune to a ham band (20 m in the day, 40 or 80 m in the evening), then try again.');
+  if (plan.length) { $('mode').value = start.mode; flushAudio(); setTune(start.tune); kiwiCenter(); }   // back where you were
 }
 let huntTuning = false;
 function setView(v) {   // 'wf' | 'sig' | 'log' (true/false: Signals on or off)
@@ -1045,7 +1085,7 @@ $('viewWf').onclick = () => setView('wf'); $('viewSig').onclick = () => setView(
 // Only re-detect when new rows came in: otherwise old rows would keep being reported as heard "now".
 setInterval(() => {
   // Watchdog: a scan step that hasn't moved on in 12 s (slowed timers, a stuck receiver) ends the scan.
-  if (scan && performance.now() - scan.at > 12000) { endScan(); status('The band scan stalled, so it was stopped. Press Scan all bands to try again.', true); }
+  if (scan && performance.now() - scan.at > 12000) { endScan(); status('Mapping the bands stalled, so it was stopped. Press Map all signals to try again.', true); }
   if (sigOn || scan) { if (!scan && det.fresh) { det.fresh = 0; detFinalize(); } renderSignals(); } }, 2000);
 function detReset() { det.rows = []; det.lo = det.hi = 0; det.fresh = 0; }
 // Band scan (live only): step the waterfall across every broadcast and ham band; audio stays where it is.
@@ -1062,7 +1102,7 @@ function scanPlan() {
 }
 function wfGoto(cf) { const span = kiwiBw / 2 ** ZOOM;
   wf.send(`SET zoom=${ZOOM} cf=${(cf / 1000).toFixed(3)}`); wfAskedAt = performance.now(); setSpan(cf - span / 2, cf + span / 2, 'scanning'); }
-const scanIdle = () => { ring('scanBtn', null); $('scanBtn').textContent = wf ? 'Scan all bands' : 'Scan (live receivers only)'; $('scanBtn').disabled = !wf; };
+const scanIdle = () => { ring('scanBtn', null); $('scanBtn').textContent = wf ? 'Map all signals' : 'Map (live receivers only)'; $('scanBtn').disabled = !wf; };
 // End a scan: put back the band the terrain was frozen on, so taps line up and it carries on rather than being wiped.
 function unScan() { const sp = scan.span; clearTimeout(scan.timer); scan = null; scanIdle(); if (sp) { st.lo = sp[0]; st.hi = sp[1]; } }
 function endScan() { if (!scan) return; unScan();
@@ -1071,7 +1111,7 @@ function endScan() { if (!scan) return; unScan();
 function stopScan(label) { if (!scan) return; unScan(); setSpan(st.lo, st.hi, label); }
 $('scanBtn').onclick = () => {
   if (scan) return endScan();
-  if (hunt) stopHunt('Stopped looking for a voice to scan the bands.');
+  if (hunt) stopHunt('Stopped looking for a voice to map the bands.');
   if (!wf || wf.readyState !== 1) return;
   scan = { plan: scanPlan(), i: 0, timer: null, at: performance.now(), span: [st.lo, st.hi] }; hit('scan');   // the band the frozen terrain shows
   // Every step is guarded: whatever goes wrong, the scan ends cleanly instead of sitting on one slice for good.
@@ -1754,14 +1794,14 @@ function syncBusy() {
   syncLanding(); syncNext(); if (logOn) logSync();
   const tog = (id, on) => $(id).classList.toggle('busy', !!on);
   // Real progress only: a spot takes a fixed ~5.7 s to listen to; a scan step ends after 12 waterfall rows or 6 s.
-  const hp = hunt && huntProg ? (huntMax = Math.max(huntMax, (huntProg.done + Math.min(1, (performance.now() - huntProg.t0) / 5700)) / huntProg.total)) : null;
+  const hp = hunt && huntProg ? (huntMax = Math.max(huntMax, (huntProg.done + (huntProg.step ?? 1) * Math.min(1, (performance.now() - huntProg.t0) / 5700)) / huntProg.total)) : null;
   const sp = scan ? (Math.max(0, scan.i - 1) + Math.min(1, Math.max(det.lo === st.lo ? det.rows.length / 12 : 0, (performance.now() - scan.at) / 6000))) / scan.plan.length : null;
-  ring('voiceBtn', hp, huntProg && huntProg.weak ? 'Stop · weaker signals' : 'Stop'); ring('scanBtn', sp, 'Stop scan');
+  ring('voiceBtn', hp, huntProg ? huntProg.label : 'Stop'); ring('scanBtn', sp, 'Stop map');
   tog('voiceBtn', hunt && hp === null); tog('scanBtn', false); tog('sigNote', scan); tog('dirNote', dirMode === 'loading');
   $('globeLoad').hidden = dirMode !== 'loading'; if (dirWait && $('globeLoadText').textContent !== dirWait) $('globeLoadText').textContent = dirWait;
   // The overlay is a live region: screen readers hear each new message once. The scan's percentage sits in an
   // aria-hidden span, so its many small changes aren't read out.
-  const wait = checking ? 'Checking the receiver has a free slot…' : sp !== null ? 'Scanning all bands… \u0000\nThe waterfall carries on when the scan is done.' : wfWait;
+  const wait = checking ? 'Checking the receiver has a free slot…' : sp !== null ? 'Mapping signals on every band… \u0000\nThe waterfall carries on when the map is done.' : wfWait;
   $('stageLoad').hidden = !wait;
   if (wait && $('stageLoadText').dataset.msg !== wait) { $('stageLoadText').dataset.msg = wait; const [a, b = null] = wait.split('\u0000');
     $('stageLoadText').innerHTML = esc(a) + (b === null ? '' : '<span id="stagePct" aria-hidden="true"></span>' + esc(b)); }
