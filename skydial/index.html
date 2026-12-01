@@ -7,7 +7,7 @@
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
 <!-- Sign-in (Supabase, shared with Pigs Gonna Blow). The address and publishable key are public by design; row security protects the data. -->
 <meta name="accounts" content="off" data-url="https://ljnshaoruygijgtcokwv.supabase.co" data-key="sb_publishable_N0dbDj1DwnHrluNRyDE6TQ_ReKaYogG" data-captcha="0x4AAAAAAGZ8aKUfrxVESyl0">
-<meta name="app-version" content="1.15.1" data-date="2026-12-01">
+<meta name="app-version" content="1.15.2" data-date="2026-12-01">
 <title>SkyDial</title>
 <meta name="description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c151d'/%3E%3Cpath d='M6 46 L18 46 L22 30 L26 46 L32 46 L36 14 L40 46 L46 46 L50 34 L54 46 L58 46' fill='none' stroke='%232fb8a8' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='14' r='4' fill='%23ff7a59'/%3E%3C/svg%3E">
@@ -236,6 +236,26 @@ label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;ga
 #acctDlg #acctCaptcha:not(:empty){margin-top:12px}
 #acctDlg #acctCaptcha[hidden]{display:none}
 #acctMsg{margin:14px 0 0!important;color:var(--ink)!important}
+/* What a free account gets you: the comparison in the dialog (from PERKS), and a one-line pitch on the landing page */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.perks{width:100%;border-collapse:collapse;margin:2px 0 16px;font-size:14px;line-height:1.35}
+.perks th,.perks td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle;font-weight:500}
+.perks tbody tr:last-child>*{border-bottom:0}
+.perks th[scope=row]{text-align:left;padding-left:0;color:var(--ink)}
+.perks th[scope=row] small{display:block;margin-top:2px;color:var(--mute);font-size:12px;font-weight:400}
+.perks thead th{font:600 14px "Chakra Petch",sans-serif;color:var(--mute);vertical-align:bottom;width:6.6em}
+.perks thead th.hi{color:var(--teal)}
+.perks .hi{background:#2fb8a814}
+.perks thead .hi{border-radius:10px 10px 0 0}
+.perks tbody tr:last-child .hi{border-radius:0 0 10px 10px}
+.perks td{color:var(--ink);white-space:nowrap}
+.perks .yes{color:var(--teal);font-size:18px;font-weight:700}
+.perks .no{color:var(--mute)}
+.perkline{margin:8px 0 0;font-size:14px;line-height:1.5;color:var(--ink);max-width:72ch}
+.perkline[hidden]{display:none}
+.perkline::before{content:'★';color:var(--gold);margin-right:7px}
+.linkbtn{min-height:32px;padding:0 0 0 4px;border:0;background:none;color:var(--teal);font:600 14px "IBM Plex Sans",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.linkbtn:hover{color:var(--ink)}
 #acctMsg.err{color:var(--coral)!important}
 /* Log book (with the accounts switch on): Log it buttons, a third view, the note after a tap, the entry editor */
 .btn.logit{padding:0 16px}
@@ -331,6 +351,7 @@ body.fabOn #logNote{bottom:calc(76px + env(safe-area-inset-bottom))}
 <header class="band"><div class="wrap">
   <div class="toprow"><h1>SkyDial</h1><div class="acts"><button class="btn" id="logHead" hidden>Log</button><button class="btn acct" id="acctBtn" hidden aria-haspopup="dialog">Sign in</button></div></div>
   <p class="sub"><span class="onland">Live radio from receivers around the world. Pick one on the globe or from the list to start listening.</span><span class="onlive">The radio band as a 3D landscape. Every ridge is a signal; tap one to tune in and hear it.</span></p>
+  <p class="perkline onland" id="perkLine" hidden><span id="perkText"></span> <button class="linkbtn" id="perkMore" aria-haspopup="dialog">See what you get</button></p>
   <p class="livecount" id="liveCount" hidden><i></i><span id="liveNum"></span></p>
 </div></header>
 
@@ -1232,13 +1253,15 @@ const free = r => Math.max(0, r.max - r.users);
 // the relay can't be reached until midnight UTC, but receivers the browser reaches directly still work, so the page
 // says so plainly, labels which is which, and steers people to the direct ones instead of failing one by one.
 let relayShut = null, relayReset = 0;   // 'relay daily limit' | 'daily limit for your address' | 'daily limit for your account' | null; when it resets (ms)
+let relayAllow = null, onRelayAllow = () => {};   // the server's daily allowances, { visitorMB, accountMB } (null until it says; RELAY_ALLOW until then)
 const needsRelay = r => location.protocol === 'https:' && dirMode === 'server' && r.origin.startsWith('http:');
 const relayBlocked = r => !!relayShut && needsRelay(r);
 function untilReset() { const m = Math.max(1, Math.round((relayReset - Date.now()) / 60e3)), h = Math.floor(m / 60);
   return h ? `${h} h ${m % 60} min` : `${m} min`; }
 // Signed out with sign-in available: a friendly nudge towards a free account, which gets more relay time each day.
-const signUpNudge = () => relayShut === 'daily limit for your address' && acctOn && !relayToken()
-  ? ' That’s the free hour for listeners without an account: sign up for a free lmnop.games account (Sign in, top right) to listen longer every day.' : '';
+const signUpNudge = () => { if (relayShut !== 'daily limit for your address' || !acctOn || relayToken()) return '';
+  const a = relayAllow || RELAY_ALLOW;
+  return ` That’s the daily allowance without an account (${listenTime(a.visitorMB)}): a free lmnop.games account gets ${listenTime(a.accountMB)} every day (Sign in, top right).`; };
 function relayMsg() {
   const who = relayShut === 'daily limit for your account' ? 'You’ve used your account’s listening allowance on this site’s relay for today'
     : relayShut === 'daily limit for your address' ? 'You’ve used today’s listening allowance on this site’s free relay' : 'This site’s free relay has used up today’s data allowance';
@@ -1253,6 +1276,7 @@ async function checkRelay() {
   if (location.protocol !== 'https:' || dirMode !== 'server') return;
   const tok = relayToken();   // signed in: ask about this account's allowance, not the address's
   try { const r = await (await fetch(API + '/api/relay', { cache: 'no-store', signal: AbortSignal.timeout(8000), headers: tok ? { Authorization: `Bearer ${tok}` } : {} })).json();
+    if (r.visitorMB > 0 && r.accountMB > 0 && (r.visitorMB !== relayAllow?.visitorMB || r.accountMB !== relayAllow?.accountMB)) { relayAllow = { visitorMB: r.visitorMB, accountMB: r.accountMB }; onRelayAllow(); }
     if (r.open) { if (relayShut) { relayShut = null; gDirty = true; relist(); renderList(true); if (selected) select(selected, false, true); } return; }
     const first = !relayShut; shutRelay(r.why, r.resetsInMin);
     if (first && !snd && !checking) status(relayMsg(), true);
@@ -1941,6 +1965,42 @@ function makeCaptcha(ts, el, sitekey, onAsk = () => {}) {
     },
   };
 }
+// ---------- what a free account gets you ----------
+// The comparison in the sign-in dialog and the one-line pitch on the landing page both come from these lists: to change
+// a perk, change its line here. Each row has what it is, an optional small note, and one value per plan: true (✓),
+// false (–) or a short text. A function gets the relay's daily allowances ({ visitorMB, accountMB }, the server's own
+// numbers once it answers), so the hours follow whatever the server is set to.
+// A paid plan later: add it to PLANS (e.g. { id: 'plus', name: 'Plus' }) and give each row a plus: value.
+const PLANS = [{ id: 'guest', name: 'No account' }, { id: 'free', name: 'Free account', pick: true }];
+const PERKS = [
+  { what: 'Live radio from receivers worldwide', note: 'Globe, 3D waterfall, Signals, Find a voice', guest: true, free: true },
+  { what: 'Listening a day', note: 'on receivers reached through SkyDial’s relay (most of them)', guest: r => listenTime(r.visitorMB), free: r => listenTime(r.accountMB) },
+  { what: 'Receivers that connect directly', guest: 'No limit', free: 'No limit' },
+  { what: 'Log book', note: 'Log what you hear in one tap, with notes, stars and SINPO', guest: false, free: true },
+  { what: 'Your log on every device', note: 'Saved to your account, export it as CSV', guest: false, free: true },
+];
+const PITCH = r => `A free account gets you ${listenTime(r.accountMB)} of listening a day instead of ${listenTime(r.visitorMB).replace(/^about /, '')}, plus a log book.`;
+const RELAY_ALLOW = { visitorMB: 45, accountMB: 300 };   // as set in render.yaml, until the server says otherwise
+// About how long a daily allowance lasts: a listener uses about 45 MB an hour (server.mjs). Rounded to half hours.
+function listenTime(mb) {
+  const h = Math.round(mb / 45 * 2) / 2;
+  if (!(h >= 1)) return `about ${Math.max(10, Math.round(mb / 45 * 60 / 10) * 10)} minutes`;
+  const n = Math.floor(h) + (h % 1 ? '½' : '');
+  return `about ${n} hour${h === 1 ? '' : 's'}`;
+}
+// The comparison as a table: one column per plan (the one to pick highlighted), one row per perk.
+function perksTable(plans, perks, relay, esc) {
+  const cell = (v, p) => { const x = typeof v === 'function' ? v(relay) : v, hi = p.pick ? ' class="hi"' : '';
+    if (x === true) return `<td${hi}><span class="yes" aria-hidden="true">✓</span><span class="vh">Included</span></td>`;
+    if (x === false || x == null) return `<td${hi}><span class="no" aria-hidden="true">–</span><span class="vh">Not included</span></td>`;
+    return `<td${hi}>${esc(String(x).replace(/^about /, '~'))}</td>`; };
+  return `<table class="perks"><caption class="vh">What a free account gets you</caption><thead><tr><td></td>${plans.map(p => `<th scope="col"${p.pick ? ' class="hi"' : ''}>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>`
+    + perks.map(r => `<tr><th scope="row">${esc(r.what)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</th>${plans.map(p => cell(r[p.id], p)).join('')}</tr>`).join('')
+    + '</tbody></table>';
+}
+// Is someone probably signed in already (supabase-js keeps the session under sb-<project>-auth-token)? Lets the page
+// leave out the sign-up pitch from the start, rather than show it and pull it away once sign-in has loaded.
+function storedSession(url, get) { try { const v = get(`sb-${new URL(url).hostname.split('.')[0]}-auth-token`); return !!v && /access_token/.test(v); } catch { return false; } }
 // Where the email's link comes back to: this page, without its query, keeping ?accounts while only testers have it on.
 const returnTo = (origin, path, metaOn) => origin + path + (metaOn ? '' : '?accounts');
 // Does the address carry what a magic link leaves after '#' (tokens or an error)?
@@ -1956,6 +2016,11 @@ let account = null, acctOn = false, acctDown = false;   // the signed-in state (
   if (sw.on) {
     const btn = $('acctBtn'), dlg = $('acctDlg'); btn.hidden = false;
     let step = 'email', sentTo = '', resendAt = 0, busy = false, msg = '', msgErr = false, unavailable = false;
+    // What a free account gets you: the table in the dialog, and the pitch on the landing page while signed out.
+    const likelyIn = storedSession(meta.dataset.url, k => localStorage.getItem(k));
+    const drawPerks = () => { const a = relayAllow || RELAY_ALLOW; $('acctPerks').innerHTML = perksTable(PLANS, PERKS, a, esc); $('perkText').textContent = PITCH(a); };
+    onRelayAllow = drawPerks; drawPerks();
+    $('perkMore').onclick = () => btn.click();
     const hashMsg = linkError(location.hash);
     // The link back from the email comes here; keep ?accounts on it while the switch is only on for testers.
     const back = returnTo(location.origin, location.pathname, meta?.content === 'on');
@@ -1976,6 +2041,7 @@ let account = null, acctOn = false, acctDown = false;   // the signed-in state (
       btn.classList.toggle('me', !!s); btn.setAttribute('aria-label', s ? `Account: ${email}` : btn.textContent);
       btn.title = unavailable ? 'The sign-in service couldn’t be reached. The radio works as usual.' : s ? email : '';
       const pane = s ? 'in' : step;
+      $('perkLine').hidden = !!s || unavailable || (!account && likelyIn);
       for (const p of dlg.querySelectorAll('[data-pane]')) p.hidden = p.dataset.pane !== pane;
       // Cloudflare's box: on the email step, and on the code step only while it wants a tick (for "Send again").
       $('acctCaptcha').hidden = !!s || (step !== 'email' && !asking); $('acctWho').textContent = email; $('acctSentTo').textContent = sentTo;
@@ -2409,7 +2475,8 @@ renderer.setAnimationLoop(() => {
 <dialog id="acctDlg" aria-labelledby="acctTitle">
   <div class="dlghead"><h2 id="acctTitle">lmnop.games account</h2><button class="btn x" id="acctClose" aria-label="Close">×</button></div>
   <form id="acctEmailForm" data-pane="email" novalidate>
-    <p>Sign in with your free lmnop.games account to keep a log of what you hear. New here? Entering your email creates one. No password: we email you a link and a code. <a href="https://www.pigsgonnablow.com/privacy.html#skydial" target="_blank" rel="noopener">Privacy</a></p>
+    <div id="acctPerks"></div>
+    <p>New here? Entering your email creates your free account. No password: we email you a link and a code. <a href="https://www.pigsgonnablow.com/privacy.html#skydial" target="_blank" rel="noopener">Privacy</a></p>
     <label>Email <input id="acctEmail" type="email" autocomplete="email" inputmode="email" maxlength="254" required></label>
     <button class="btn main" type="submit">Send sign-in email</button>
   </form>
