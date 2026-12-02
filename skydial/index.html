@@ -7,7 +7,7 @@
 <meta name="radio-api" content="https://waterfall-radio.onrender.com">
 <!-- Sign-in (Supabase, shared with Pigs Gonna Blow). The address and publishable key are public by design; row security protects the data. -->
 <meta name="accounts" content="on" data-url="https://ljnshaoruygijgtcokwv.supabase.co" data-key="sb_publishable_N0dbDj1DwnHrluNRyDE6TQ_ReKaYogG" data-captcha="0x4AAAAAAGZ8aKUfrxVESyl0">
-<meta name="app-version" content="1.16.0" data-date="2026-12-01">
+<meta name="app-version" content="1.16.1" data-date="2026-12-02">
 <title>SkyDial</title>
 <meta name="description" content="Listen to live shortwave radio from 800+ public receivers around the world, right in your browser. Pick one on a 3D globe, watch the band as a 3D waterfall, and let it find someone talking. Free, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23120e0a'/%3E%3Cpath d='M6 46 L18 46 L22 30 L26 46 L32 46 L36 14 L40 46 L46 46 L50 34 L54 46 L58 46' fill='none' stroke='%23ff9a2e' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='14' r='4' fill='%238fd18a'/%3E%3C/svg%3E">
@@ -195,7 +195,7 @@ label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;ga
 #host{width:min(340px,100%)}
 .picker{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;margin-top:16px}
 .globeBox{position:relative;height:400px;border-radius:14px;background:radial-gradient(circle at 50% 45%,transparent,var(--stage-lo) 75%),var(--field);border:1px solid var(--line);overflow:hidden}
-.globeBox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.globeBox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 .gzoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}
 .gzoom .btn{min-width:44px;padding:0;font-size:22px;line-height:1;background:color-mix(in srgb,var(--field) 80%,transparent)}
 .gzoom #gSpin svg{width:16px;height:16px;fill:currentColor;display:block;margin:auto}
@@ -227,7 +227,7 @@ label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;ga
 .cardtxt span{font-size:14px;color:var(--mute)}
 .manual{margin-top:14px;color:var(--mute);font-size:14px}
 .manual summary{cursor:pointer;min-height:32px}
-@media(max-width:860px){.picker{grid-template-columns:minmax(0,1fr)}.globeBox{height:320px}}
+@media(max-width:860px){.picker{grid-template-columns:minmax(0,1fr)}.globeBox{height:min(320px,55vh)}}
 .status{font-size:14px;color:var(--mute);margin:10px 0 0;max-width:80ch}
 .status.err{color:var(--hot)}
 @media(max-width:600px){.hint{display:none}.span{left:16px;right:auto}}
@@ -680,7 +680,7 @@ function setTune(hz, fromLive) {
   if (sigOn) { clearTimeout(sigTimer); sigTimer = setTimeout(() => { renderSignals(true); revealOn(); }, 120); }
 }
 const nfmt = hz => fmt(hz).split('.')[0];
-function setSpan(lo, hi, label) { if (lo !== st.lo || hi !== st.hi) { flashBase = null; flashRun = 0; lvl = null; }   // another slice: its own rows and noise level
+function setSpan(lo, hi, label) { if (lo !== st.lo || hi !== st.hi) { flashBase = null; flashRun = 0; lvl = null; sigSettle(); }   // another slice: its own rows and noise level
   st.lo = lo; st.hi = hi; $('spanLbl').textContent = `${nfmt(lo)} – ${nfmt(hi)} kHz · ${label}`; setTune(st.tune, true); updatePins(); }
 
 // A tap: one pointer, down and up in the same place. A pinch or two-finger drag is never a tap, even if one finger stays still.
@@ -1084,6 +1084,12 @@ for (const id of ['nrLevel', 'nbClicks', 'nrWhistle']) $(id).onchange = () => {
 noiseUi();
 $('sigMin').onchange = () => { saveFilters(); renderSignals(true); updatePins(); };
 let sigPress = false, sigHover = false, sigHtml = '', bandHtml = '', sigTimer = null, fromList = false;
+// The list holds still between refreshes: its rows, their order and strengths come from a copy of what's been measured,
+// taken every 30 s rather than on every 2 s measurement, so a row isn't reshuffled away just as you reach for it. It
+// follows live while it has nothing to show, while Map all signals runs, for 15 s after connecting or moving to another
+// slice, and the moment Find a voice hears someone. Filters, the tuned highlight, ages and Find a voice's notes apply at once.
+const SIG_EVERY = 30e3; let sigSnap = null, sigSnapAt = 0, sigLiveTill = 0;
+const sigSettle = () => { sigLiveTill = Date.now() + 15e3; };
 // Keep the station you're tuned to in view in the list (not when you just picked it there yourself).
 // Only the panel scrolls: scrollIntoView would scroll the page too, yanking a phone back up to the list whenever you tune.
 function revealOn() { if (fromList) { fromList = false; return; } const b = $('sigList').querySelector('button.on'), box = $('sigs');
@@ -1105,7 +1111,9 @@ const emptyActs = n => { const fv = showKinds.has('voice') && snd && !hunt;
 function renderSignals(force) {
   if (!sigOn || ((sigPress || sigHover) && !force)) return;   // don't reorder the list under a finger or the pointer
   const now = Date.now(); for (const [k, s] of found) if (now - s.seen > 15 * 60e3) found.delete(k);
-  const strong = distinct([...found.values()].filter(s => s.snr >= +$('sigMin').value)), kindCount = new Map();
+  if (!sigSnap || scan || now < sigLiveTill || now - sigSnapAt >= SIG_EVERY || !sigHtml.includes('data-k=')
+    || [...found.values()].some(s => s.heardAt > sigSnapAt)) { sigSnap = [...found.values()]; sigSnapAt = now; }
+  const strong = distinct(sigSnap.filter(s => found.has(s.key) && s.snr >= +$('sigMin').value)), kindCount = new Map();
   for (const s of strong) kindCount.set(kindOf(s), (kindCount.get(kindOf(s)) || 0) + 1);
   const chips = `<button class="all" data-kind="all" aria-pressed="${allKinds()}">All<small>${strong.length}</small></button>` +
     KINDS.map(([k, label]) => `<button data-kind="${k}" aria-pressed="${showKinds.has(k)}" title="${allKinds() ? `Show only ${label.toLowerCase()}` : showKinds.has(k) ? `Hide ${label.toLowerCase()}` : `Also show ${label.toLowerCase()}`}">${label}<small>${kindCount.get(k) || 0}</small></button>`).join('');
@@ -1120,15 +1128,15 @@ function renderSignals(force) {
   $('scanBtn').disabled = !liveReady && !scan;
   if (!scan) $('scanBtn').textContent = liveReady ? 'Map all signals' : 'Map (live receivers only)';   // while scanning, its progress ring owns the label
   $('sigNote').textContent = scan ? `Mapping ${bandsAt((det.lo + det.hi) / 2).map(b => b[2]).join(' · ') || 'between bands'} (${scan.i} of ${scan.plan.length})…`
-    : liveReady ? 'Measured from this receiver’s spectrum, strongest first. Tap one to tune and listen; Map all signals looks across every band.'
+    : liveReady ? 'Measured from this receiver’s spectrum, strongest first, refreshed every 30 seconds. Tap one to tune and listen; Map all signals looks across every band.'
     : snd ? 'This receiver stopped sending its waterfall, so new signals can’t be measured. Pick another receiver to scan.'
     : 'Connect to a receiver to see what’s on the air.';
   const ago = s => { const t = (now - s.seen) / 1000; return t < 10 ? 'now' : t < 60 ? '<1 min ago' : `${Math.round(t / 60)} min ago`; };
-  const html = list.length ? list.map(s => `<li${logOn ? ' class="lg"' : ''}><button data-k="${s.key}" class="${Math.abs(st.tune - s.tune) < 400 || (s.key === tunedKey && st.tune === tunedAt) ? 'on' : ''}">
+  const html = list.length ? list.map(s => { const L = found.get(s.key) || s; return `<li${logOn ? ' class="lg"' : ''}><button data-k="${s.key}" class="${Math.abs(st.tune - s.tune) < 400 || (s.key === tunedKey && st.tune === tunedAt) ? 'on' : ''}">
       <span class="sf">${fmtK(s.tune)}<small>kHz</small></span>
-      <span class="st"><b>${s.type} · ${s.mode.toUpperCase()}${s.heardAt && now - s.heardAt < 600e3 ? ' <em class="heard">voice heard</em>' : s.quietAt && now - s.quietAt < 600e3 ? ' <em class="quiet">quiet just now</em>' : ''}${s.notVoice ? ' <em class="quiet">steady signal, not speech</em>' : ''}</b><i>${s.band || 'Outside the usual bands'} · ${(s.width / 1000).toFixed(1)} kHz wide</i></span>
+      <span class="st"><b>${s.type} · ${s.mode.toUpperCase()}${L.heardAt && now - L.heardAt < 600e3 ? ' <em class="heard">voice heard</em>' : L.quietAt && now - L.quietAt < 600e3 ? ' <em class="quiet">quiet just now</em>' : ''}${L.notVoice ? ' <em class="quiet">steady signal, not speech</em>' : ''}</b><i>${s.band || 'Outside the usual bands'} · ${(s.width / 1000).toFixed(1)} kHz wide</i></span>
       <span class="mt" title="${s.snr} dB above the noise"><i style="width:${Math.min(100, s.snr * 2.5)}%"></i></span>
-      <span class="ag">${s.snr} dB · ${ago(s)}</span></button>${logOn ? `<button class="logsig" data-logk="${s.key}" aria-label="Log ${fmtK(s.tune)} kHz" title="Log it"${logSigned ? '' : ' aria-disabled="true"'}>${LOG_ICON}</button>` : ''}</li>`).join('')
+      <span class="ag">${s.snr} dB · ${ago(L)}</span></button>${logOn ? `<button class="logsig" data-logk="${s.key}" aria-label="Log ${fmtK(s.tune)} kHz" title="Log it"${logSigned ? '' : ' aria-disabled="true"'}>${LOG_ICON}</button>` : ''}</li>`; }).join('')
     : `<li class="empty">${!liveReady && !found.size ? 'Nothing yet. Connect to a receiver first.'
       : found.size && !allKinds() ? `No ${KINDS.filter(k => showKinds.has(k[0])).map(k => k[1].toLowerCase()).join(' or ')} heard yet${+$('sigMin').value ? ' at this strength' : ''}.${strong.length ? '' : ' Map all signals to look further.'}${emptyActs(strong.length)}`
       : found.size ? 'Nothing this strong yet. Lower the minimum strength to see fainter signals.'
@@ -1186,7 +1194,7 @@ function sweepSpots(skip) {
   }
   return out.sort((x, y) => y.m - x.m).slice(0, 30);
 }
-if (/[?&]debug\b/.test(location.search)) window.__wr = { det, found, sweepSpots, st, get gain() { return gain ? gain.gain.value : null; }, handsOff: ms => { lastAct = Date.now() - ms; }, get head() { return head; }, get spinning() { return !!(gCtl && gCtl.autoRotate); }, pick: o => select(RX.find(r => r.origin === o), true), set huntCap(v) { huntCap = v; }, pickAt: (x, y) => pickAt(x, y) };   // for tests and troubleshooting
+if (/[?&]debug\b/.test(location.search)) window.__wr = { det, found, sweepSpots, refreshSignals: () => { sigSnapAt = 0; renderSignals(true); }, st, get gain() { return gain ? gain.gain.value : null; }, handsOff: ms => { lastAct = Date.now() - ms; }, get head() { return head; }, get spinning() { return !!(gCtl && gCtl.autoRotate); }, pick: o => select(RX.find(r => r.origin === o), true), set huntCap(v) { huntCap = v; }, pickAt: (x, y) => pickAt(x, y) };   // for tests and troubleshooting
 // Find a voice: one press, a person talking. It listens first to the voices on screen (and any a recent map found),
 // then to fainter activity in the voice segments on screen; if nobody is talking there, it moves the receiver through
 // the ham voice bands, busiest first for the time of day where the receiver is, and does the same on each.
@@ -1309,7 +1317,7 @@ setInterval(() => {
   // Watchdog: a scan step that hasn't moved on in 12 s (slowed timers, a stuck receiver) ends the scan.
   if (scan && performance.now() - scan.at > 12000) { endScan(); status('Mapping the bands stalled, so it was stopped. Press Map all signals to try again.', true); }
   if (sigOn || scan) { if (!scan && det.fresh) { det.fresh = 0; detFinalize(); } renderSignals(); } }, 2000);
-function detReset() { det.rows = []; det.lo = det.hi = 0; det.fresh = 0; }
+function detReset() { det.rows = []; det.lo = det.hi = 0; det.fresh = 0; sigSettle(); }
 // Band scan (live only): step the waterfall across every broadcast and ham band; audio stays where it is.
 function scanPlan() {
   const span = kiwiBw / 2 ** ZOOM, cfs = [];
@@ -1361,6 +1369,12 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 // Some owners pad their receiver's name with block or box-drawing characters ("███ 0-30 MHz SDR ███"): they read as
 // blank boxes in a list. Drop them (keeping the name if that would leave nothing).
 const tidyNames = list => { for (const r of list) { const n = String(r.name || '').replace(/[\u2500-\u259F]+/g, ' ').replace(/\s+/g, ' ').trim(); if (n) r.name = n; } return list; };
+// Which site sent this visitor, for the anonymous daily counts: only the referring site's name (reddit.com), never the
+// page address, and '' when there's none or it's SkyDial itself (a reload, or coming back from sign-in).
+function cameFrom() {
+  try { const u = new URL(document.referrer); return u.origin === location.origin && u.pathname.replace(/\/+$/, '') === location.pathname.replace(/\/+$/, '') ? '' : u.hostname; }
+  catch { return ''; }
+}
 let dirWait = '', RX = [], dirMode = 'loading', selected = null, tried = new Set(), current = null, fallbackNote = '';
 async function loadDir() {
   // A free Render server sleeps when idle and takes about a minute to wake, so keep trying for a while.
@@ -1370,7 +1384,7 @@ async function loadDir() {
     // A sleeping server holds the first request open while it wakes (15-60 s): say so instead of a bare spinner.
     const slow = setInterval(() => { const secs = Math.round((Date.now() - t0) / 1000); if (secs < 3) return;
       $('dirNote').textContent = `Waking the server… ${secs} s (usually under a minute)`; dirWait = `Waking the server… ${secs} s\n(usually under a minute)`; }, 1000);
-    try { res = await fetch(API + '/api/receivers', { cache: 'no-store' }); } catch {}
+    try { res = await fetch(`${API}/api/receivers?from=${encodeURIComponent(cameFrom())}`, { cache: 'no-store' }); } catch {}
     clearInterval(slow);
     if (res && res.ok) { try { d = await res.json(); } catch {} }
     if (d && Array.isArray(d.receivers) && d.receivers.length) {
@@ -1564,7 +1578,8 @@ function initGlobe() {
   gR = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); gR.setPixelRatio(Math.min(devicePixelRatio, 2));
   gScene = new THREE.Scene(); gCam = new THREE.PerspectiveCamera(38, 1, .005, 50); gCam.position.copy(ll(30, -40, 3.3));
   gCtl = new OrbitControls(gCam, cv); gCtl.enablePan = false; gCtl.enableDamping = true; gCtl.minDistance = 1.06; gCtl.maxDistance = 5;
-  gCtl.rotateSpeed = .5; gCtl.autoRotateSpeed = .35; setSpin(spinWanted); cv.style.touchAction = 'pan-y';   // as the waterfall: a vertical swipe scrolls the page
+  gCtl.rotateSpeed = .5; gCtl.autoRotateSpeed = .35; setSpin(spinWanted);   // OrbitControls sets touch-action:none: one finger turns the globe, never scrolls the page
+  // (on phones the box is capped well below the screen height, so there is always page above or below it to swipe)
   // Zooming (wheel, pinch, +/-) leaves the spin alone; dragging the globe round pauses it so you can look somewhere.
   gCtl.addEventListener('start', () => { flight = null; });
   const downs = new Map();
@@ -1940,7 +1955,7 @@ function kiwiOpen(origin, viaRelay, from, retry = 0) {
   // waterfall slots than audio slots): reopen just the waterfall, up to 3 times, rather than leaving it frozen.
   function openWf() {
     let F; try { F = viaRelay ? new WebSocket(url('W/F'), relayProtocols()) : new WebSocket(url('W/F')); } catch { return; }
-    wf = F; F.rows = 0; F.binaryType = 'arraybuffer'; F.onopen = () => { F.send('SET auth t=kiwi p='); renderSignals(); };   // Scan all bands needs this socket open
+    wf = F; F.rows = 0; F.binaryType = 'arraybuffer'; F.onopen = () => { F.send('SET auth t=kiwi p='); sigSettle(); renderSignals(); };   // Scan all bands needs this socket open
     F.onclose = e => { if (F !== wf) return; wf = null; stopScan('waterfall paused'); detReset(); renderSignals();
       if (!live || S !== snd) return;   // before live: the audio connection decides what happens
       if (e.code === 4429) { wfWait = false; return status('The relay turned the waterfall away (' + (e.reason || 'limit reached') + '); audio continues.', true); }   // a refusal, not a drop: asking again won't help
