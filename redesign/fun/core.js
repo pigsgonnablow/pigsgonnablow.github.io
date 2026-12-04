@@ -11,7 +11,7 @@ window.LMNOP = (function () {
   const str = v => (v == null ? "" : String(v));
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
   function safeUrl(u) { if (!u) return null; try { const x = new URL(str(u), location.href); return x.protocol === "https:" || x.protocol === "http:" ? x.href : null; } catch (e) { return null; } }
-  function safeImage(u) { if (!u) return null; try { const x = new URL(str(u), location.href); return x.origin === location.origin ? x.href : null; } catch (e) { return null; } }
+  function safeImage(u) { if (!u) return null; try { const x = new URL(str(u), (document.querySelector("script[src$=\"games.js\"]") || {}).src || location.href); return x.origin === location.origin ? x.href : null; } catch (e) { return null; } }
   const safeColor = c => (/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(str(c)) ? c : FALLBACK_COLOR);
   function art(g, cls, eager) {
     const box = el("div", cls || "art");
