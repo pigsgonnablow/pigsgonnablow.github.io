@@ -45,6 +45,8 @@ Driftspan carries its own strict security policy in a `<meta>` tag. It makes no 
 python3 .github/scripts/rehash-driftspan-csp.py driftspan/index.html
 ```
 
+The "Check game list" workflow runs the same script with `--check` on every push and pull request, and fails if the hashes are stale.
+
 It's live at https://lmnop.games/driftspan/ a minute or two later. If the old version still shows, do a hard refresh (Ctrl+Shift+R, or Cmd+Shift+R on a Mac).
 
 ## Hosting
