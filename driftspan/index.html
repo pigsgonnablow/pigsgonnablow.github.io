@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oWnP5eelIIA7eALZasHz93bnWKZWeTGanvu32IUUNuA='; style-src 'sha256-WJg9DKAJjQkE2wtgIslOizuR4nG/SEasUcTv6GSmvBg='; font-src data:; img-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uuPKAk+xZGzXpqNOq0QdFUC6Wh6l/vUJuixEOW05+DE='; style-src 'sha256-WJg9DKAJjQkE2wtgIslOizuR4nG/SEasUcTv6GSmvBg='; font-src data:; img-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <title>Driftspan</title>
 <style>
 /* Nunito (latin subset, variable weight) by Vernon Adams et al., SIL Open Font License 1.1 - embedded so no third-party requests are made */
@@ -321,11 +321,14 @@ const THEMES={
 const S={
   theme:store.get('theme','ocean'),
   decay:store.get('decay','gentle'),
-  amb:store.get('amb',.8),
-  sfx:store.get('sfx',.8),
-  muted:store.get('muted',false)
+  amb:volPref(store.get('amb',.8)),
+  sfx:volPref(store.get('sfx',.8)),
+  muted:store.get('muted',false)===true
 };
-if(!THEMES[S.theme])S.theme='ocean';
+/* stored values can be stale or hand-edited: only own theme keys count (not 'constructor' etc) */
+function isTheme(v){return typeof v==='string'&&Object.prototype.hasOwnProperty.call(THEMES,v);}
+function volPref(v){return typeof v==='number'&&isFinite(v)?clamp(v,0,1):.8;}
+if(!isTheme(S.theme))S.theme='ocean';
 if(['off','gentle','lively'].indexOf(S.decay)<0)S.decay='gentle';
 let T=THEMES[S.theme];
 
@@ -356,7 +359,7 @@ const AU={
       this.ok=true;
       this.applyTheme();
       this.gustLoop();
-    }catch(e){ console.warn('audio init failed',e); this.ok=false; }
+    }catch(e){ console.warn('audio init failed',e); this.ok=false; try{this.ctx&&this.ctx.close();}catch(_){} this.ctx=null; }
   },
   impulse(sec,decay){const c=this.ctx,len=Math.floor(c.sampleRate*sec),b=c.createBuffer(2,len,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay);}return b;},
   makeNoise(){const c=this.ctx,len=Math.floor(c.sampleRate*3),b=c.createBuffer(1,len,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;return b;},
@@ -612,7 +615,7 @@ function newGame(seed){
   const addG=(x,y,lnd)=>{
     const cap=18+Math.floor(rng()*20);
     geyserAt[idx(x,y)]=geysers.length;
-    geysers.push({x,y,land:lnd,stock:cap,cap,regen:.3+rng()*.4,workers:0,em:Math.random(),ph:rng()*6.28,lastBurst:-10,nextBurst:Math.random()*5,reached:false,sealed:true,dmg:0,hitT:-9});
+    geysers.push({x,y,land:lnd,stock:cap,cap,regen:.3+rng()*.4,workers:0,em:Math.random(),ph:rng()*6.28,lastBurst:time-10,nextBurst:time+Math.random()*5,reached:false,sealed:true,dmg:0,hitT:-9});
   };
   const placeSea=(band,spacing)=>{
     for(let a=0;a<3000;a++){
@@ -648,6 +651,7 @@ function newGame(seed){
     addG(ax,ay,true); nl--;
   }
   while(geysers.length<34){if(!placeSea([7,250],3))break;}
+  temples=[]; houses=[];
   bake();
   computeNetwork(true);
   selP=false; placingTemple=false; placeKind='temple'; templeGhost=null; temples=[]; houses=[]; autos=[]; selA=null; vOpen=false; plans=new Map(); gameOver=false;
@@ -662,7 +666,7 @@ function newGame(seed){
     prot={x:pc%MW+.5,y:((pc/MW)|0)+.5,cell:pc,from:pc,to:pc,prog:0,path:[],state:'summon',hp:100,max:100,z:LH,fz:0,fv:0,t:0,phase:0,splashed:false,face:1};
     decor[pc]=0;
   }
-  $('over').classList.remove('open');
+  $('over').classList.remove('open'); updatePanels();
   updateCmd();
   /* every grove holds some wood and every outcrop some stone */
   harv.fill(0); resv.fill(0); regrow.fill(0); stumps=[]; wood=30; stone=20; seenWood=false; seenSA=false; seenCarry=false; seenBust=false;
@@ -729,8 +733,8 @@ let cellOwn=[];
 /* smooth value noise so trees gather into groves and stones into outcrops */
 function vnoise(x,y,sc,s){const fx=x/sc,fy=y/sc,ix=Math.floor(fx),iy=Math.floor(fy),tx=fx-ix,ty=fy-iy,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty);
   const a=hash(ix,iy,s),b=hash(ix+1,iy,s),c=hash(ix,iy+1,s),d=hash(ix+1,iy+1,s);return lerp(lerp(a,b,sx),lerp(c,d,sx),sy);}
-function bake(){
-  cellCol=new Array(MW*MH); cellOwn=new Array(MW*MH); decor=new Uint8Array(MW*MH);
+function bake(keepDecor){
+  cellCol=new Array(MW*MH); cellOwn=new Array(MW*MH); if(!keepDecor)decor=new Uint8Array(MW*MH);
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
     const i=idx(x,y); if(!land[i])continue;
     const edge=!(isLand(x+1,y)&&isLand(x-1,y)&&isLand(x,y+1)&&isLand(x,y-1));
@@ -739,7 +743,7 @@ function bake(){
     cellOwn[i]=edge?mixc('#7a6b9c','#6e5f90',t):mixc('#55447f','#4a3b72',t);
     const h=hash(x,y,9);
     const onTemple=onTempleAt(x,y);
-    if(!edge&&!onTemple&&!houseAt(i)&&geyserAt[i]<0){
+    if(!keepDecor&&!edge&&!onTemple&&!houseAt(i)&&geyserAt[i]<0){
       const grove=vnoise(x,y,5,41),crag=vnoise(x,y,4,57);
       if(crag>.66&&h<.75)decor[i]=2;
       else if(grove>.6&&h<.85)decor[i]=1;
@@ -804,21 +808,27 @@ function essentialSet(G){
   const adj=G.adj,s=G.s,out=new Set();
   if(!adj.has(s))return out;
   const disc=new Map(),low=new Map(),est=[],blocks=[]; let timer=0;
-  const dfs=(u,pu)=>{
-    disc.set(u,++timer); low.set(u,timer);
-    for(const v of adj.get(u)){
-      if(v===pu)continue;
-      if(!disc.has(v)){
-        est.push([u,v]); dfs(v,u); low.set(u,Math.min(low.get(u),low.get(v)));
-        if(low.get(v)>=disc.get(u)){
-          const comp=new Set(); let e;
-          do{e=est.pop();comp.add(e[0]);comp.add(e[1]);}while(!(e[0]===u&&e[1]===v));
-          blocks.push(comp);
-        }
-      }else if(disc.get(v)<disc.get(u)){est.push([u,v]);low.set(u,Math.min(low.get(u),disc.get(v)));}
+  /* Tarjan's biconnected components with an explicit stack, so a huge network can't overflow the call stack */
+  disc.set(s,++timer); low.set(s,timer);
+  const stk=[{u:s,pu:-1,nb:adj.get(s),k:0}];
+  while(stk.length){
+    const fr=stk[stk.length-1],u=fr.u;
+    if(fr.k<fr.nb.length){
+      const v=fr.nb[fr.k++];
+      if(v===fr.pu)continue;
+      if(!disc.has(v)){est.push([u,v]);disc.set(v,++timer);low.set(v,timer);stk.push({u:v,pu:u,nb:adj.get(v),k:0});}
+      else if(disc.get(v)<disc.get(u)){est.push([u,v]);low.set(u,Math.min(low.get(u),disc.get(v)));}
+    }else{
+      stk.pop(); if(!stk.length)break;
+      const p=stk[stk.length-1].u;
+      low.set(p,Math.min(low.get(p),low.get(u)));
+      if(low.get(u)>=disc.get(p)){
+        const comp=new Set(); let e;
+        do{e=est.pop();comp.add(e[0]);comp.add(e[1]);}while(!(e[0]===p&&e[1]===u));
+        blocks.push(comp);
+      }
     }
-  };
-  dfs(s,-1);
+  }
   const vb=new Map(); blocks.forEach((b,bi)=>{for(const v of b){if(!vb.has(v))vb.set(v,[]);vb.get(v).push(bi);}});
   const parV=new Map(),parB=new Map(),q=[['v',s]]; parV.set(s,-1);
   for(let qi=0;qi<q.length;qi++){
@@ -1035,19 +1045,19 @@ function saGo(a,target,then){
   return true;
 }
 function saFree(a){if(a.node>=0){resv[a.node]=0;a.node=-1;}}
-function saSeek(a){
+function saSeek(a,quiet){
   if(!a.order){if(a.load>0)saGo(a,home.idx,'unload');else a.act='idle';return;}
   const kind=a.order==='wood'?1:a.order==='stone'?2:3;
   if(a.load>=SA_CAP||(a.load>0&&(a.lk!==kind||kind===3))){saGo(a,home.idx,'unload');return;}
   if(kind===3){
     const p=bfs(a.cell,i=>!!saGeyser(i));
-    if(!p){a.act='idle';toast('No open geyser with crystals is within the automaton\'s reach. The Protector must bust geysers open first',5000);return;}
+    if(!p){a.act='idle';a.idleT=3;if(!quiet)toast('No open geyser with crystals is within the automaton\'s reach. The Protector must bust geysers open first',5000);return;}
     const goal=p.length?p[p.length-1]:a.cell; a.g=saGeyser(goal); saGo(a,goal,'drain'); return;
   }
   const p=bfs(a.cell,i=>saNode(i,kind));
   if(!p){
     if(a.load>0){saGo(a,home.idx,'unload');return;}
-    a.act='idle'; toast('No '+(kind===1?'standing trees':'rock')+' left on your land for the automaton.'+(kind===1?' Stumps grow back in time.':' Claim new land to find more.'),5000); return;
+    a.act='idle'; a.idleT=3; if(!quiet)toast('No '+(kind===1?'standing trees':'rock')+' left on your land for the automaton.'+(kind===1?' Stumps grow back in time.':' Claim new land to find more.'),5000); return;
   }
   const goal=p.length?p[p.length-1]:a.cell; resv[goal]=1; a.node=goal; saGo(a,goal,'work');
 }
@@ -1065,6 +1075,11 @@ function updateAuto(a,dt){
   a.beepT-=dt; if(a.beepT<=0){a.beepT=5+Math.random()*7;if(on&&a.act!=='work')AU.saIdle(saPan(a));}
   a.arm+=((a.act==='work'?1:0)-a.arm)*Math.min(1,dt*4);
   switch(a.act){
+    case 'idle':{
+      a.mv=0;
+      if(a.order&&a.state==='live'){a.idleT=(a.idleT||0)-dt;if(a.idleT<=0){a.idleT=3;saSeek(a,true);}}
+      break;
+    }
     case 'walk':{
       if(!passable(a.to)){a.prog=0;a.to=a.from;a.cell=a.from;a.x=a.from%MW+.5;a.y=((a.from/MW)|0)+.5;saFree(a);saSeek(a);break;}
       const was=a.prog; a.prog+=dt*.8; a.phase+=dt*5; a.mv=1;
@@ -1213,7 +1228,7 @@ function workerFall(w){
 function onCellFall(i){
   for(const w of workers){
     if(w.state==='fall'||w.state==='aboard')continue;
-    const occ=w.state==='walk'?(w.prog<.5?w.from:w.to):w.cell;
+    const occ=(w.state==='walk'||w.state==='trip')?(w.prog<.5?w.from:w.to):w.cell;
     if(occ===i)workerFall(w);
   }
 }
@@ -1278,12 +1293,14 @@ function protGo(target){
   const lg=geyserAt[target]>=0&&land[target],tx=target%MW,ty=(target/MW)|0;
   const p=lg?(Math.max(Math.abs(pf.cell%MW-tx),Math.abs(((pf.cell/MW)|0)-ty))===1&&!mid?[]:bfs(mid?pf.to:pf.cell,i=>i!==target&&Math.max(Math.abs(i%MW-tx),Math.abs(((i/MW)|0)-ty))===1)):bfs(mid?pf.to:pf.cell,i=>i===target);
   if(!p){AU.bonk();toast('The Protector cannot walk there. He needs land or a finished bridge.',3000);return false;}
+  const auto=geyserAt[target]>=0||DIRS.some(d=>{const nx=target%MW+d[0],ny=((target/MW)|0)+d[1];return inB(nx,ny)&&geyserAt[idx(nx,ny)]>=0&&!land[idx(nx,ny)];});
   if(mid){
+    pf.auto=auto;
     if(p.length&&p[0]===pf.from){const t=pf.to;pf.to=pf.from;pf.from=t;pf.cell=t;pf.prog=1-pf.prog;pf.path=p;}
     else pf.path=[pf.to,...p];
     return true;
   }
-  prot.auto=geyserAt[target]>=0||DIRS.some(d=>{const nx=target%MW+d[0],ny=((target/MW)|0)+d[1];return inB(nx,ny)&&geyserAt[idx(nx,ny)]>=0&&!land[idx(nx,ny)];});
+  prot.auto=auto;
   prot.path=p; prot.state='walk'; prot.prog=0; prot.from=prot.cell; prot.to=p.length?p[0]:prot.cell;
   if(!p.length){prot.state='idle';if(prot.auto){prot.auto=false;protCollect();}}
   return true;
@@ -1477,7 +1494,7 @@ function updateWorker(w,dt){
   }
   /* nobody works safely: on planks or at the edge they jostle and some go over */
   if(w.state==='walk'||w.state==='plank'||w.state==='trip'){
-    const oc=w.state==='walk'?(w.prog<.5?w.from:w.to):w.cell,risky=bridges[oc]||w.state==='plank';
+    const oc=(w.state==='walk'||w.state==='trip')?(w.prog<.5?w.from:w.to):w.cell,risky=bridges[oc]||w.state==='plank';
     if(risky&&Math.random()<dt*(w.state==='plank'?.018:.012)){workerFall(w);return;}
     if(w.state==='plank'){w.ox=clamp(w.ox+rnd(-1,1)*dt*1.4,-.38,.38);w.oy=clamp(w.oy+rnd(-1,1)*dt*1.4,-.38,.38);}
   }
@@ -1543,7 +1560,7 @@ function updateWorker(w,dt){
       break;
     }
     case 'walk':{
-      if(!passable(w.to)){ if(w.prog<.5){w.x=w.from%MW+.5;w.y=((w.from/MW)|0)+.5;w.cell=w.from;w.path=[];w.prog=0;w.to=w.from;repath(w);} break; }
+      if(!passable(w.to)){ if(w.prog<.5){w.x=w.from%MW+.5;w.y=((w.from/MW)|0)+.5;w.cell=w.from;w.path=[];w.prog=0;w.to=w.from;repath(w);} else workerFall(w); break; }
       w.prog+=dt*(w.spd||2.2); w.phase+=dt*15;
       {const lim=bridges[w.to]?.3:.44;w.ox=clamp(w.ox+rnd(-1,1)*dt*1.6,-lim,lim);w.oy=clamp(w.oy+rnd(-1,1)*dt*1.6,-lim,lim);}
       if(Math.random()<dt*.05){w.state='trip';w.t=.5+Math.random()*.6;AU.tink(0);break;}
@@ -1586,9 +1603,12 @@ function dust(x,y,n){for(let k=0;k<n;k++)addP({x:x+rnd(.2,.8),y:y+rnd(.2,.8),z:B
 /* ============================================================
    Bridges: placement, wear, falling
    ============================================================ */
-function lifeBase(){
-  if(S.decay==='off')return Infinity;
-  return 300*(S.decay==='lively'?.5:1);
+/* 'off' just pauses decay; planks always carry a finite life so a later switch to Gentle or Lively applies to them */
+function lifeBase(){return 300*(S.decay==='lively'?.5:1);}
+function crackGap(){return 60*(S.decay==='lively'?.5:1);}
+/* re-time every standing plank to the current setting, keeping how worn each one is */
+function retimeBridges(){
+  for(const b of bridges){if(!b)continue;const f=clamp(b.life/b.max,0,1);b.max=lifeBase()*(b.j||1);b.life=f*b.max;b.crack=b.max-crackGap();}
 }
 function sway(i){const x=i%MW,y=(i/MW)|0,b=bridges[i],k=b&&b.life<b.crack?1.7:1;return Math.sin(time*1.6+(x+y)*.9)*(1.8+2.6*gust)*k;}
 function deckZ(i){const b=bridges[i];return b?b.h+sway(i):BH;}
@@ -1611,8 +1631,8 @@ const PLACE_WHY={
   touch:'Bridges can only be built off an island you own. Raise a temple on an island to claim it, then bridge out from its shore or from bridges leading off it.'};
 function buildPlank(i){
   plans.delete(i); if(land[i]||bridges[i])return;
-  const base=lifeBase(),L=base===Infinity?Infinity:base*(.97+Math.random()*.06);
-  bridges[i]={life:L,max:L,crack:L-60*(S.decay==='lively'?.5:1),creakT:Math.random()*3,col:null,h:BH-3};
+  const j=.97+Math.random()*.06,L=lifeBase()*j;
+  bridges[i]={life:L,max:L,j,crack:L-crackGap(),creakT:Math.random()*3,col:null,h:BH-3};
   const x=i%MW,y=(i/MW)|0; dust(x,y,3); ripples.push({x:x+.5,y:y+.5,t:0,dur:1.1,r0:.2,r1:.8});
   const sx=P(x+.5,y+.5,BH)[0]; if(sx>-40&&sx<VW+40)AU.thunk();
   if(plans.size)for(const w of workers)if(w.state==='idle')w.t=Math.min(w.t,.1+Math.random()*.4);
@@ -1729,7 +1749,7 @@ function update(dt){
     for(let i=0;i<bridges.length;i++){
       const b=bridges[i]; if(!b||!isFinite(b.max))continue;
       if(ess[i]){if(b.life<b.max)b.life=Math.min(b.max,b.life+dt*Math.max(8,b.max/10));continue;}
-      b.life-=dt;
+      b.life-=dt*(T.decayMul||1);
       if(b.life<b.crack){
         if(!seenCrack){seenCrack=true;toast('A plank off the main route is crumbling. Tap it to mend for '+MEND_COST+' crystal power, or let it go.',6500);}
         b.creakT-=dt;
@@ -2591,6 +2611,7 @@ function onUp(e){
   else if(gst.mode==='pan'&&!gst.moved&&!gst.multi&&e.type==='pointerup'&&e.button===0&&performance.now()-gst.t0<500)tapMap(e.clientX,e.clientY);
   if(ptrs.size===0){gst.mode=null;gst.multi=false;}
   else if(ptrs.size===1&&gst.mode==='pinch'){gst.mode='pan';gst.moved=true;}
+  else if(ptrs.size>=2&&gst.mode==='pinch'){const q=pinchInfo();gst.pd=q.d;gst.pz=cam.z;gst.pmx=q.mx;gst.pmy=q.my;}
 }
 cv.addEventListener('pointerup',onUp);
 cv.addEventListener('pointercancel',onUp);
@@ -2666,11 +2687,16 @@ $('menuBtn').addEventListener('click',openMenu);
 $('closeMenu').addEventListener('click',closeMenu);
 menu.addEventListener('pointerdown',e=>{if(e.target===menu)closeMenu();});
 Array.prototype.forEach.call(document.querySelectorAll('#segTheme button'),b=>b.addEventListener('click',()=>{
-  const v=b.getAttribute('data-v'); if(!THEMES[v])return;
-  S.theme=v; T=THEMES[v]; store.set('theme',v); bake(); drawAllSlots(); AU.applyTheme(); paintSeg('segTheme',v);
+  const v=b.getAttribute('data-v'); if(!isTheme(v))return;
+  setTheme(v); store.set('theme',v); paintSeg('segTheme',v);
 }));
+function setTheme(v){
+  S.theme=v; T=THEMES[v];
+  /* recolour only: keep the trees and rocks the game has already cleared, and drop cached plank colours */
+  bake(true); for(const br of bridges)if(br)br.col=null; drawAllSlots(); AU.applyTheme();
+}
 Array.prototype.forEach.call(document.querySelectorAll('#segDecay button'),b=>b.addEventListener('click',()=>{
-  const v=b.getAttribute('data-v'); S.decay=v; store.set('decay',v); paintSeg('segDecay',v);
+  const v=b.getAttribute('data-v'); if(['off','gentle','lively'].indexOf(v)<0)return; S.decay=v; store.set('decay',v); retimeBridges(); paintSeg('segDecay',v);
 }));
 $('rAmb').addEventListener('input',e=>{S.amb=e.target.value/100;store.set('amb',S.amb);AU.setVolumes();});
 $('rSfx').addEventListener('input',e=>{S.sfx=e.target.value/100;store.set('sfx',S.sfx);AU.setVolumes();});
@@ -2679,6 +2705,14 @@ $('newMap').addEventListener('click',()=>{closeMenu();newGame(Math.floor(Math.ra
 /* ---- keyboard ---- */
 const MOVE_KEYS=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
 window.addEventListener('keydown',e=>{
+  /* the open menu or game-over card owns the keyboard; Escape still closes the menu */
+  if(menu.classList.contains('open')){if(e.key==='Escape')closeMenu();return;}
+  if($('over').classList.contains('open'))return;
+  /* let sliders and other inputs keep their own keys, and leave browser shortcuts alone */
+  const tg=e.target; if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.tagName==='SELECT'||tg.isContentEditable))return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  /* Space is a game key: never let it re-press whichever HUD button was clicked last */
+  if(e.code==='Space')e.preventDefault();
   if(MOVE_KEYS.indexOf(e.code)>=0){
     e.preventDefault();
     /* a fresh key press overrides any tapped walk */
@@ -2688,12 +2722,14 @@ window.addEventListener('keydown',e=>{
   keys[e.key]=true;
   if(e.key==='r'||e.key==='R')rotate();
   else if(e.code==='KeyE'||e.code==='Space'){if(protGeyser()){e.preventDefault();protCollect();}}
-  else if(e.key==='Escape'){if(menu.classList.contains('open'))closeMenu();else{deselect();selP=false;placingTemple=false;templeGhost=null;updateCmd();}}
+  else if(e.key==='Escape'){closeAll();deselect();selP=false;placingTemple=false;templeGhost=null;updateCmd();}
   else if(e.key>='1'&&e.key<='6')select(+e.key-1);
   else if(e.key==='+'||e.key==='=')setZoomAt(VW/2,VH/2,cam.z*1.15);
   else if(e.key==='-')setZoomAt(VW/2,VH/2,cam.z/1.15);
 });
-window.addEventListener('keyup',e=>{keys[e.key]=false;keys[e.code]=false;});
+window.addEventListener('keyup',e=>{keys[e.key]=false;keys[e.code]=false;
+  /* macOS sends no keyup for keys released while Cmd is held, so clear everything when Cmd goes up */
+  if(e.key==='Meta')for(const k in keys)keys[k]=false;});
 window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 
 /* ---- lifecycle ---- */
@@ -2707,11 +2743,12 @@ document.addEventListener('visibilitychange',()=>{
   try{if(document.hidden)AU.ctx.suspend();else AU.ctx.resume();}catch(e){}
 });
 
-function frame(dt){update(dt);draw();ui();}
+function frame(dt){if(!menu.classList.contains('open'))update(dt);draw();ui();}
 let lastTs=0;
 function loop(ts){
   const dt=Math.min(.05,(ts-lastTs)/1000||.016); lastTs=ts;
-  frame(dt); requestAnimationFrame(loop);
+  try{frame(dt);}catch(e){console.error(e);}
+  requestAnimationFrame(loop);
 }
 
 resize(); paintSnd();
@@ -2721,7 +2758,7 @@ requestAnimationFrame(loop);
 if(window.__DRIFTSPAN_TEST__){
   window.__ds={buildSA,protCollect,protGo,summon:()=>summon,skipSummon:()=>{if(summon)summon.faith=1;},protGeyser,saOrder,frame,place:()=>place(),select,rotate,hire,canPlace,tray:()=>tray,state:()=>({autos,wood,stone,harv,res,stumps,crystals,collected,workers,bridges,geysers,islands,linkedCount,home,net,ownNet,land,falling,parts,temples,temple:temples[0]||null,houses,selP,placingTemple,plans,prot,gameOver}),
     selectProt,protGo,protAt,protFall,startTemple:()=>{placingTemple=true;updateCmd();},placeTemple:(x,y)=>{templeGhost={x,y,valid:templeOK(x,y)};tryTemple();},templeOK,templeWhy,villagersOn,tapMap,P,
-    setGhost:(cells)=>{ghost={cells,valid:canPlace(cells)};},placeWhy,setRes:(w,st)=>{wood=w;stone=st;},forceBridge:cells=>{for(const i of cells)buildPlank(i);},decor:()=>decor,setDecay:v=>{S.decay=v;},mend,newGame,AU,cam,buildGraph,essentialSet,ess:()=>ess,setTheme:v=>{S.theme=v;T=THEMES[v];bake();drawAllSlots();AU.applyTheme();}};
+    setGhost:(cells)=>{ghost={cells,valid:canPlace(cells)};},placeWhy,setRes:(w,st)=>{wood=w;stone=st;},forceBridge:cells=>{for(const i of cells)buildPlank(i);},decor:()=>decor,setDecay:v=>{S.decay=v;},mend,newGame,AU,cam,buildGraph,essentialSet,ess:()=>ess,setTheme};
 }
 })();
 </script>

@@ -24,3 +24,6 @@ jobs:
           persist-credentials: false
       # The runner already has Node, and the script only uses Node's built-in modules.
       - run: node .github/scripts/check-games.js
+      # Driftspan's <meta> security policy allows its inline script and style by sha256 hash.
+      # A stale hash ships a game that won't run, so fail the build until they are recomputed.
+      - run: python3 .github/scripts/rehash-driftspan-csp.py --check driftspan/index.html
