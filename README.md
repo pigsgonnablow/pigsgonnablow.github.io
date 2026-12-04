@@ -39,6 +39,12 @@ cp path/to/driftspan.html driftspan/index.html
 git add driftspan/index.html && git commit -m "Driftspan: <what changed>" && git push
 ```
 
+Driftspan carries its own strict security policy in a `<meta>` tag. It makes no requests to other sites (the Nunito font is embedded in the file), and its one inline `<script>` and `<style>` are allowed by their sha256 hashes. So after any edit to the game's script or styles, recompute the hashes before copying it here, or the game won't run:
+
+```sh
+python3 path/to/bridges-game/tools/rehash-csp.py driftspan.html
+```
+
 It's live at https://lmnop.games/driftspan/ a minute or two later. If the old version still shows, do a hard refresh (Ctrl+Shift+R, or Cmd+Shift+R on a Mac).
 
 ## Hosting
