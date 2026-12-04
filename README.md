@@ -10,13 +10,19 @@ The LMNOP Games studio hub. It's a plain static site, so there's no build step, 
    A game in another pigsgonnablow repo with Pages turned on lives at `https://lmnop.games/<repo-name>/`, so link that. Leave `url` out to show "Coming soon".
 4. In `index.html`, add the game to the `<noscript>` list too (title, link, tagline). That list is what search engines and visitors without JavaScript see.
 5. Push to `main`. The site updates in a minute or two.
-6. Check the "Check game list" run on the repo's Actions tab. It fails if the `<noscript>` list and `games.js` don't match (same titles and links), or if a status isn't one of the three above. Run it yourself first with `node .github/scripts/check-games.js`.
+6. Check the "Check game list" run on the repo's Actions tab. It fails if the `<noscript>` list and `games.js` don't match (same titles and links), if a status isn't one of the three above, if a link isn't a full `https://` url, if a picture isn't a file in `assets/games/`, if a color isn't a hex color like `#4fb3ff`, or if `tags` isn't a list. Run it yourself first with `node .github/scripts/check-games.js`.
 
 Pictures must live in this repo (in `assets/games/`). The page's security policy only loads images from lmnop.games itself, so a picture hosted on another site won't show up.
 
 If a status has a typo, like `Prototype` or `coming soon`, the page still works it out. Anything it can't recognize shows up as a prototype.
 
-`app.js` only links `http` and `https` urls, so a game whose url is anything else shows "Coming soon".
+`app.js` only links `http` and `https` urls, so a game whose url is anything else shows "Coming soon". It also ignores a picture from another site, falls back to the letter tile if a picture is missing, ignores a color that isn't a hex color, and skips one broken entry instead of blanking the page.
+
+## Security
+
+- `index.html` and `404.html` carry a strict security policy in a `<meta>` tag (GitHub Pages can't send headers). It only allows scripts, styles and pictures from lmnop.games itself, and no inline scripts. So don't add inline `<script>` or `style="..."` to those pages, or links to scripts, fonts or pictures on other sites: put them in this repo instead.
+- Build the page with `textContent` and `createElement`, never `innerHTML`. The policy turns on Trusted Types, so `innerHTML` with a string throws an error in Chrome.
+- The workflow's action is pinned to a full commit, and Dependabot opens a pull request each month when there's a newer version.
 
 A visit to a page that doesn't exist shows `404.html`.
 

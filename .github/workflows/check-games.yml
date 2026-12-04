@@ -5,15 +5,22 @@ on:
     branches: [main]
   pull_request:
 
+# The check only reads files, so the job gets a read-only token.
 permissions:
   contents: read
+
+concurrency:
+  group: check-games-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # Pinned to a full commit so a moved tag can't change what runs. Dependabot keeps it current.
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
         with:
-          node-version: 20
+          persist-credentials: false
+      # The runner already has Node, and the script only uses Node's built-in modules.
       - run: node .github/scripts/check-games.js
