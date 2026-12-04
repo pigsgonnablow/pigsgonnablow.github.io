@@ -6,7 +6,7 @@ The LMNOP Games studio hub. It's a plain static site, so there's no build step, 
 
 1. Put a picture in `assets/games/` (16:10, 800×500, JPEG). Make it from the game's own art or a real screenshot, with the game's panels hidden if they get in the way. For example, `skydial.jpg` is the game's own globe, rendered full screen with live receiver data and everything else on the page hidden.
 2. Open `games.js` and copy one of the blocks.
-3. Fill in the title, a one-line tagline, the status (`playable`, `prototype` or `coming-soon`), the link and the picture.
+3. Fill in the title, a one-line tagline, the status (`playable`, `prototype` or `coming-soon`), the link, the picture and a `color` (a hex color that shows up well on black, used for the card's glow).
    A game in another pigsgonnablow repo with Pages turned on lives at `https://lmnop.games/<repo-name>/`, so link that. Leave `url` out to show "Coming soon".
 4. In `index.html`, add the game to the `<noscript>` list too (title, link, tagline). That list is what search engines and visitors without JavaScript see.
 5. Push to `main`. The site updates in a minute or two.
@@ -17,6 +17,14 @@ Pictures must live in this repo (in `assets/games/`). The page's security policy
 If a status has a typo, like `Prototype` or `coming soon`, the page still works it out. Anything it can't recognize shows up as a prototype.
 
 `app.js` only links `http` and `https` urls, so a game whose url is anything else shows "Coming soon". It also ignores a picture from another site, falls back to the letter tile if a picture is missing, ignores a color that isn't a hex color, and skips one broken entry instead of blanking the page.
+
+## The look
+
+The site has an arcade look: neon on near-black, a striped sunset over a moving grid at the top, faint scanlines, and monospace type. It's all in `styles.css`, with no web fonts or pictures beyond the logo.
+
+- Each card's glow, border, number and "Press start" link take the game's `color` from `games.js`, so pick a color that stands out on black.
+- Cards are numbered 01, 02 and so on in the order they appear in `games.js`.
+- Animations (the moving grid, the blinking text) stop for visitors who turn on "reduce motion" in their system settings.
 
 ## Security
 

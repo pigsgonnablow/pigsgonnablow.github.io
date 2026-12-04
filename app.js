@@ -40,6 +40,7 @@
     const c = el(linked ? "a" : "div", "card" + (g.featured ? " featured" : "") + (linked ? "" : " disabled"));
     if (linked) { c.href = url; c.target = "_blank"; c.rel = "noopener"; }
     c.style.setProperty("--accent", safeColor(g.color));
+    c.append(el("span", "num", String(i + 1).padStart(2, "0")));
     const art = el("div", "art");
     const initial = () => el("span", "initial", title.charAt(0));
     const src = safeImage(g.image);
@@ -50,12 +51,11 @@
       img.src = src;
       art.append(img);
     } else art.append(initial());
-    art.append(el("span", "badge " + g.status, LABELS[g.status]));
     const body = el("div", "body");
-    body.append(el("h3", "", title), el("p", "", str(g.tagline)));
+    body.append(el("span", "status " + g.status, (g.status === "playable" ? "● " : "◆ ") + LABELS[g.status]), el("h3", "", title), el("p", "", str(g.tagline)));
     const tags = el("ul", "tags");
     (Array.isArray(g.tags) ? g.tags : []).forEach(t => tags.append(el("li", "", str(t))));
-    const play = el("span", "play", linked ? "Play →" : "Coming soon");
+    const play = el("span", "play", linked ? "Press start ▶" : "Coming soon");
     if (linked) play.append(el("span", "sr-only", " (opens in a new tab)"));
     body.append(tags, play);
     c.append(art, body);

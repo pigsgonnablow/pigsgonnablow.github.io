@@ -7,7 +7,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>LMNOP Games</title>
   <meta name="description" content="LMNOP Games is an independent game studio. Play our games and prototypes.">
-  <meta name="theme-color" content="#121316">
+  <meta name="theme-color" content="#07060b">
   <link rel="canonical" href="https://lmnop.games/">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <meta property="og:type" content="website">
@@ -23,15 +23,19 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div class="scan" aria-hidden="true"></div>
   <header class="hero">
-    <h1 class="title"><img class="logo" src="assets/logo.svg" alt="LMNOP Games"></h1>
-    <p class="tagline">Independent games and prototypes.</p>
+    <div class="sky" aria-hidden="true"></div>
+    <div class="floor" aria-hidden="true"></div>
+    <h1 class="title"><img class="logo" src="assets/logo.svg" alt="LMNOP Games" width="1199" height="820"></h1>
+    <p class="tagline">Independent games and prototypes</p>
+    <p class="blink" aria-hidden="true">▼ Select a game ▼</p>
   </header>
 
   <main>
     <section id="games" class="games">
       <div class="section-head">
-        <h2>Games</h2>
+        <h2><span class="dim" aria-hidden="true">&gt;</span> Game select</h2>
         <div class="filters" role="group" aria-label="Filter games"></div>
       </div>
       <div class="grid" id="grid"></div>
