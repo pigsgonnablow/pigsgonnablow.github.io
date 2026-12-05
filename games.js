@@ -1,7 +1,7 @@
 // Every game and prototype on lmnop.games.
 // To add one, copy a block, fill it in, and drop a picture in assets/games/.
 //
-// status: "playable" | "prototype" | "coming-soon"
+// status: "live" | "playable" | "prototype" | "coming-soon"   ("live" is for finished apps and services, like Skydial)
 // image:  optional. Without one, the card shows a colored tile with the title's first letter.
 // url:    optional. Without one, the card shows "Coming soon" and isn't clickable.
 window.LMNOP_GAMES = [
@@ -44,7 +44,7 @@ window.LMNOP_GAMES = [
   {
     title: "Skydial",
     tagline: "Live shortwave radio from around the globe.",
-    status: "prototype",
+    status: "live",
     url: "https://lmnop.games/skydial/",
     image: "assets/games/skydial.jpg",
     color: "#2bb3a3",

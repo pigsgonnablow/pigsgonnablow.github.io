@@ -23,7 +23,7 @@ const noscript = (html.match(/<noscript>([\s\S]*?)<\/noscript>/) || [])[1] || ""
 const decode = s => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 const listed = [...noscript.matchAll(/<a href="([^"]*)">([\s\S]*?)<\/a>/g)].map(m => ({ url: decode(m[1]), title: decode(m[2].trim()) }));
 
-const STATUSES = ["playable", "prototype", "coming-soon"];
+const STATUSES = ["live", "playable", "prototype", "coming-soon"];
 const seen = new Set();
 games.forEach((g, i) => {
   const name = g && g.title ? `"${g.title}"` : `Game #${i + 1}`;

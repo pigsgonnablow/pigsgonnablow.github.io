@@ -6,11 +6,11 @@ The LMNOP Games studio hub. It's a plain static site, so there's no build step, 
 
 1. Put a picture in `assets/games/` (16:10, 800×500, JPEG). Make it from the game's own art or a real screenshot, with the game's panels hidden if they get in the way. For example, `skydial.jpg` is the game's own globe, rendered full screen with live receiver data and everything else on the page hidden.
 2. Open `games.js` and copy one of the blocks.
-3. Fill in the title, a one-line tagline, the status (`playable`, `prototype` or `coming-soon`), the link, the picture and a `color` (a hex color that shows up well on black, used for the card's glow).
+3. Fill in the title, a one-line tagline, the status (`live` for a finished app or service, `playable`, `prototype` or `coming-soon`), the link, the picture and a `color` (a hex color that shows up well on black, used for the card's glow).
    A game in another pigsgonnablow repo with Pages turned on lives at `https://lmnop.games/<repo-name>/`, so link that. Leave `url` out to show "Coming soon".
 4. In `index.html`, add the game to the `<noscript>` list too (title, link, tagline). That list is what search engines and visitors without JavaScript see.
 5. Push to `main`. The site updates in a minute or two.
-6. Check the "Check game list" run on the repo's Actions tab. It fails if the `<noscript>` list and `games.js` don't match (same titles and links), if a status isn't one of the three above, if a link isn't a full `https://` url, if a picture isn't a file in `assets/games/`, if a color isn't a hex color like `#4fb3ff`, or if `tags` isn't a list. Run it yourself first with `node .github/scripts/check-games.js`.
+6. Check the "Check game list" run on the repo's Actions tab. It fails if the `<noscript>` list and `games.js` don't match (same titles and links), if a status isn't one of the four above, if a link isn't a full `https://` url, if a picture isn't a file in `assets/games/`, if a color isn't a hex color like `#4fb3ff`, or if `tags` isn't a list. Run it yourself first with `node .github/scripts/check-games.js`.
 
 Pictures must live in this repo (in `assets/games/`). The page's security policy only loads images from lmnop.games itself, so a picture hosted on another site won't show up.
 

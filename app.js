@@ -1,5 +1,5 @@
 (function () {
-  const LABELS = { playable: "Playable", prototype: "Prototype", "coming-soon": "Coming soon" };
+  const LABELS = { live: "Live", playable: "Playable", prototype: "Prototype", "coming-soon": "Coming soon" };
   const FALLBACK_COLOR = "#ff9f1c";
   const list = Array.isArray(window.LMNOP_GAMES) ? window.LMNOP_GAMES : [];
   // Forgive typos like "Prototype" or "coming soon"; anything still unknown is shown as a prototype.
@@ -8,7 +8,7 @@
     if (!Object.hasOwn(LABELS, status)) { console.warn(`games.js: "${g.title}" has unknown status "${g.status}", showing it as a prototype.`); status = "prototype"; }
     return { ...g, status };
   });
-  const FILTERS = [["all", "All"], ["playable", "Playable"], ["prototype", "Prototypes"], ["coming-soon", "Coming soon"]];
+  const FILTERS = [["all", "All"], ["live", "Live"], ["playable", "Playable"], ["prototype", "Prototypes"], ["coming-soon", "Coming soon"]];
   const grid = document.getElementById("grid");
   const bar = document.querySelector(".filters");
   document.getElementById("year").textContent = new Date().getFullYear();
@@ -52,10 +52,13 @@
       art.append(img);
     } else art.append(initial());
     const body = el("div", "body");
-    body.append(el("span", "status " + g.status, (g.status === "playable" ? "● " : "◆ ") + LABELS[g.status]), el("h3", "", title), el("p", "", str(g.tagline)));
+    const badge = el("span", "status " + g.status);
+    if (g.status === "live") badge.append(el("span", "dot"), LABELS.live); // a pulsing "on air" dot
+    else badge.textContent = (g.status === "playable" ? "● " : "◆ ") + LABELS[g.status];
+    body.append(badge, el("h3", "", title), el("p", "", str(g.tagline)));
     const tags = el("ul", "tags");
     (Array.isArray(g.tags) ? g.tags : []).forEach(t => tags.append(el("li", "", str(t))));
-    const play = el("span", "play", linked ? "Press start ▶" : "Coming soon");
+    const play = el("span", "play", linked ? (g.status === "live" ? "Tune in ▶" : "Press start ▶") : "Coming soon");
     if (linked) play.append(el("span", "sr-only", " (opens in a new tab)"));
     body.append(tags, play);
     c.append(art, body);
