@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data:; connect-src https://ljnshaoruygijgtcokwv.supabase.co; frame-src https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types lmnop; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>LMNOP Games</title>
   <meta name="description" content="LMNOP Games is an independent game studio. Play our games and prototypes.">
@@ -25,6 +25,7 @@
 <body>
   <div class="scan" aria-hidden="true"></div>
   <header class="hero">
+    <button class="acct" id="acctBtn" type="button" aria-haspopup="dialog" hidden>Sign in</button>
     <div class="sky" aria-hidden="true"></div>
     <div class="floor" aria-hidden="true"></div>
     <h1 class="title"><img class="logo" src="assets/logo.svg" alt="LMNOP Games" width="1199" height="820"></h1>
@@ -56,7 +57,31 @@
     <p>© <span id="year">2026</span> LMNOP Games</p>
   </footer>
 
+  <dialog id="acctDlg" aria-labelledby="acctTitle">
+    <div class="dlghead"><h2 id="acctTitle">LMNOP Games account</h2><button class="x" id="acctClose" type="button" aria-label="Close">×</button></div>
+    <form id="acctEmailForm" data-pane="email" novalidate>
+      <p>One free account for every LMNOP game. New here? Entering your email creates it. No password: we email you a link and a code. <a href="https://www.pigsgonnablow.com/privacy.html" target="_blank" rel="noopener">Privacy</a></p>
+      <label>Email <input id="acctEmail" type="email" autocomplete="email" inputmode="email" maxlength="254"></label>
+      <button class="btn main" type="submit">Send sign-in email</button>
+    </form>
+    <form id="acctCodeForm" data-pane="code" hidden novalidate>
+      <p>Check your email at <b id="acctSentTo"></b>. Tap the link in it, or type the code here.</p>
+      <label>Code <input id="acctCode" inputmode="numeric" autocomplete="one-time-code" maxlength="12"></label>
+      <button class="btn main" type="submit">Sign in</button>
+      <div class="row"><button class="btn" type="button" id="acctResend">Send again</button><button class="btn" type="button" id="acctOther">Use another email</button></div>
+    </form>
+    <div data-pane="in" hidden>
+      <p>Signed in as <b id="acctWho"></b></p>
+      <p>This account works in every LMNOP game that has sign-in.</p>
+      <button class="btn" type="button" id="acctOut">Sign out</button>
+    </div>
+    <div id="acctCaptcha" hidden></div>
+    <p id="acctMsg" role="status" aria-live="polite" hidden></p>
+  </dialog>
+
   <script src="games.js"></script>
   <script src="app.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="account.js"></script>
 </body>
 </html>

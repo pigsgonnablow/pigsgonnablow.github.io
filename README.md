@@ -30,11 +30,22 @@ The site has an arcade look: neon on near-black, a striped sunset over a moving 
 
 - `index.html` and `404.html` carry a strict security policy in a `<meta>` tag (GitHub Pages can't send headers). It only allows scripts, styles and pictures from lmnop.games itself, and no inline scripts. So don't add inline `<script>` or `style="..."` to those pages, or links to scripts, fonts or pictures on other sites: put them in this repo instead.
 - Build the page with `textContent` and `createElement`, never `innerHTML`. The policy turns on Trusted Types, so `innerHTML` with a string throws an error in Chrome.
+- The policy also lets the home page talk to the account service (Supabase) and load Cloudflare's "not a robot" check, both for sign-in only. `account.js` makes the one Trusted Types policy the page allows (`lmnop`), and it only lets Cloudflare's script address through.
 - The workflow's action is pinned to a full commit, and Dependabot opens a pull request each month when there's a newer version.
 
 A visit to a page that doesn't exist shows `404.html`.
 
 The filter buttons appear on their own once there are games in more than one status.
+
+## Accounts
+
+The **Sign in** button at the top right of the home page signs players in to their LMNOP Games account. It's the same account as Pigs Gonna Blow. There's no password: a player enters their email, which creates the account if it's new, and gets an email with a link and a 6-digit code.
+
+- `account.js` runs the button and its dialog. `vendor/supabase.js` is the sign-in library, a copy of the one in the Pigs Gonna Blow repo (`js/vendor/supabase.js`). Update both together.
+- A Cloudflare "not a robot" check runs before the email is sent. It loads only when someone opens the dialog, and stays invisible unless Cloudflare wants a tick in a box.
+- A sign-in link only works in the browser that asked for it, so nobody can send a link that signs someone into another account. The code in the same email works on any device.
+- Signing out only signs out this browser.
+- Games under `lmnop.games/` share the sign-in automatically: a game that loads the same library with the same project address and key sees the player as signed in.
 
 ## Update a game that lives in this repo
 
