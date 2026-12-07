@@ -7,9 +7,11 @@
 //   LMNOP.store.owned("bandwick")                    -> Promise of the player's item ids, like ["lantern"]
 //   LMNOP.store.resume({ game: "bandwick" })         on load: back from paying? opens the store to say how it went
 //
-// Options for open, mount and resume: game (only that game's items), title, client (a supabase-js client already signed in
+// Options for open, mount and resume: game (only that game's items), gameTitle and gameColor (its name and hex color, when the page has
+// no games.js), title, client (a supabase-js client already signed in
 // to the LMNOP Games account; games on lmnop.games can leave it out), onSignIn (called when a signed-out player taps
-// Buy), onPurchase(item) (called when a purchase goes through), onClose, returnTo (the page Stripe sends the buyer back
+// Buy), onPurchase(item) (called when a purchase goes through), onCheckout(item) (called as a player heads to
+// checkout), onClose, returnTo (the page Stripe sends the buyer back
 // to; it must be on lmnop.games or pigsgonnablow.com, default: this page).
 //
 // The catalog and purchases are in the LMNOP account backend (store_items, store_purchases, the store-checkout
@@ -50,7 +52,7 @@
   function gameInfo(id, opts) {
     const list = (opts && opts.games) || window.LMNOP_GAMES || [];
     const g = Array.isArray(list) ? list.find(x => x && x.id === id) : null;
-    return { title: (g && g.title) || (opts && opts.gameTitle) || id.replace(/-/g, " "), color: safeColor(g && g.color) };
+    return { title: (g && g.title) || (opts && opts.gameTitle) || id.replace(/-/g, " "), color: safeColor((g && g.color) || (opts && opts.gameColor)) };
   }
 
   // ---------- the backend ----------
@@ -106,6 +108,7 @@
     const head = el("div", "head");
     const title = el("h2", "", opts.title || (opts.game ? gameInfo(opts.game, opts).title + " store" : "Store"));
     title.id = "storeTitle";
+    if (opts.game) wrap.style.setProperty("--accent", gameInfo(opts.game, opts).color);
     head.append(title);
     const filters = el("div", "filters"); filters.setAttribute("role", "group"); filters.setAttribute("aria-label", "Filter by game");
     head.append(filters);
@@ -181,6 +184,7 @@
     }
 
     async function buy(it, b) {
+      if (opts.onCheckout) try { opts.onCheckout({ game: it.game, item: it.item_id }); } catch (e) {} // stats must never block a purchase
       busy = true; draw(); say("Opening checkout\u2026");
       const back = new URL(opts.returnTo || location.href, location.href);
       for (const k of PARAMS) back.searchParams.delete(k);

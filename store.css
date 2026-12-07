@@ -14,7 +14,7 @@
 @media (max-width: 600px) { .overlay { padding: 0; } .overlay .panel { max-height: 100dvh; height: 100dvh; border: 0; padding: 16px 14px 24px; } }
 
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin-bottom: 18px; }
-.head h2 { flex: 1 1 auto; margin: 0; font-size: 24px; line-height: 1.1; text-transform: uppercase; letter-spacing: .08em; color: var(--cyan); text-shadow: 0 0 12px var(--cyan); }
+.head h2 { flex: 1 1 0; min-width: 0; margin: 0; font-size: 24px; line-height: 1.1; text-transform: uppercase; letter-spacing: .08em; color: var(--cyan); text-shadow: 0 0 12px var(--cyan); }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .filters:empty { display: none; }
 .chip { font: inherit; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; background: transparent; color: var(--muted); border: 2px solid var(--line); padding: 6px 12px; cursor: pointer; }
@@ -50,5 +50,5 @@ button:focus-visible { outline: 2px solid var(--yel); outline-offset: 2px; }
 .buy:hover:not(:disabled) { filter: brightness(1.15); }
 .buy:disabled { cursor: default; color: var(--muted); background: transparent; border-color: var(--line); box-shadow: none; }
 .buy.owned { color: var(--green); border-color: color-mix(in srgb, var(--green) 50%, transparent); }
-@media (max-width: 480px) { .info { padding: 10px; } .info h4 { font-size: 14px; } .buy { width: 100%; } }
+@media (max-width: 480px) { .info { padding: 10px; } .info h4 { font-size: 14px; } .buy { width: 100%; padding: 0 8px; font-size: 12px; letter-spacing: .06em; } .head h2 { font-size: 18px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

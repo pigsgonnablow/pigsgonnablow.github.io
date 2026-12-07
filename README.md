@@ -73,8 +73,8 @@ storeButton.onclick = () => LMNOP.store.open({ game: "bandwick" });
 const mine = await LMNOP.store.owned("bandwick");         // the player's item ids, like ["lantern"]
 ```
 
-- A game under lmnop.games shares the hub's sign-in, so that's all it needs. A game on another site (like pigsgonnablow.com) passes its own signed-in supabase-js client as `client`, and `onSignIn` to open its own sign-in when a signed-out player taps Buy.
-- Other options: `onPurchase(item)` runs when a purchase goes through, `onClose` when the store closes, and `returnTo` is the page Stripe sends the buyer back to (this page by default). The checkout only sends buyers back to lmnop.games or pigsgonnablow.com.
+- A game under lmnop.games shares the hub's sign-in, so that's all it needs. A game on another site (like pigsgonnablow.com) passes its own signed-in supabase-js client as `client`, its title as `gameTitle`, and `onSignIn` to open its own sign-in when a signed-out player taps Buy.
+- Other options: `onCheckout(item)` runs as a player heads to checkout, `onPurchase(item)` when a purchase goes through, `onClose` when the store closes, and `returnTo` is the page Stripe sends the buyer back to (this page by default). The checkout only sends buyers back to lmnop.games or pigsgonnablow.com.
 - A game with a strict security policy needs to allow `https://lmnop.games` for scripts, styles and pictures, and `https://ljnshaoruygijgtcokwv.supabase.co` for connections.
 
 ## Update a game that lives in this repo
