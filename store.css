@@ -1,0 +1,54 @@
+/* The LMNOP Games store (store.js). Loaded inside the store's own shadow root, so it styles only the store, on the
+   hub's pages and inside any game. Same arcade look as the hub: neon on near-black, monospace. */
+:host { all: initial; }
+.store { --bg: #07060b; --card: #0f0d18; --line: #2c2840; --text: #f4f1ff; --muted: #8d88a8; --cyan: #3ef0ff; --mag: #ff3ea5; --yel: #ffe23e; --green: #3eff8b;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--mono); color: var(--text); line-height: 1.5; -webkit-font-smoothing: antialiased; box-sizing: border-box; }
+.store *, .store *::before, .store *::after { box-sizing: inherit; }
+[hidden] { display: none !important; }
+
+/* Over a game: a dimmed backdrop and a panel, full screen on a phone. */
+.overlay { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; background: rgba(3,2,8,.78); overflow: auto; }
+.overlay .panel { width: min(980px, 100%); max-height: calc(100dvh - 48px); overflow: auto; padding: 20px 22px 22px; background: var(--bg);
+  border: 2px solid var(--cyan); box-shadow: 0 0 50px -10px var(--cyan); overscroll-behavior: contain; }
+@media (max-width: 600px) { .overlay { padding: 0; } .overlay .panel { max-height: 100dvh; height: 100dvh; border: 0; padding: 16px 14px 24px; } }
+
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin-bottom: 18px; }
+.head h2 { flex: 1 1 auto; margin: 0; font-size: 24px; line-height: 1.1; text-transform: uppercase; letter-spacing: .08em; color: var(--cyan); text-shadow: 0 0 12px var(--cyan); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.filters:empty { display: none; }
+.chip { font: inherit; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; background: transparent; color: var(--muted); border: 2px solid var(--line); padding: 6px 12px; cursor: pointer; }
+.chip:hover { color: var(--text); border-color: var(--muted); }
+.chip[aria-pressed="true"] { color: var(--bg); background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 16px rgba(62,240,255,.6); }
+.x { order: 3; min-width: 44px; min-height: 44px; padding: 0; font: inherit; font-size: 28px; line-height: 1; color: var(--muted); background: transparent; border: 2px solid var(--line); cursor: pointer; }
+.x:hover { color: var(--text); border-color: var(--muted); }
+button:focus-visible { outline: 2px solid var(--yel); outline-offset: 2px; }
+
+.msg { margin: 0 0 18px; padding: 10px 14px; font-family: var(--sans); font-size: 15px; color: var(--text); border: 2px solid var(--line); background: var(--card); }
+.msg.ok { border-color: var(--green); box-shadow: 0 0 16px -6px var(--green); }
+.msg.err { border-color: var(--mag); color: #ffd0e6; }
+.note { margin: 18px 0 0; font-family: var(--sans); font-size: 13px; color: var(--muted); }
+.empty { margin: 8px 0; font-family: var(--sans); color: var(--muted); }
+
+.game + .game { margin-top: 34px; }
+.game h3 { --accent: var(--cyan); margin: 0 0 14px; font-size: 18px; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); text-shadow: 0 0 10px var(--accent); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px; }
+@media (max-width: 480px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+
+.item { --accent: var(--cyan); display: flex; flex-direction: column; background: var(--card); border: 2px solid color-mix(in srgb, var(--accent) 50%, transparent); box-shadow: 0 0 0 1px #000, 0 0 20px -8px var(--accent); }
+.art { position: relative; aspect-ratio: 1; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--accent) 28%, transparent), transparent 65%), #14111f; border-bottom: 2px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+.art img { width: 86%; height: 86%; object-fit: contain; display: block; filter: drop-shadow(0 6px 10px rgba(0,0,0,.6)); }
+.art::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.12) 0 1px, transparent 1px 3px); }
+.initial { font-size: 64px; font-weight: 800; color: var(--accent); }
+.info { display: flex; flex-direction: column; gap: 6px; flex: 1; padding: 12px 14px 14px; }
+.info h4 { margin: 0; font-size: 16px; line-height: 1.2; text-transform: uppercase; letter-spacing: .04em; }
+.info p { margin: 0; font-family: var(--sans); font-size: 13px; color: #b9b4d3; }
+.foot { margin-top: auto; padding-top: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.price { font-size: 15px; font-weight: 800; color: var(--yel); }
+.buy { min-height: 40px; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: var(--bg); background: var(--accent); border: 2px solid var(--accent); cursor: pointer; box-shadow: 0 0 14px -4px var(--accent); }
+.buy:hover:not(:disabled) { filter: brightness(1.15); }
+.buy:disabled { cursor: default; color: var(--muted); background: transparent; border-color: var(--line); box-shadow: none; }
+.buy.owned { color: var(--green); border-color: color-mix(in srgb, var(--green) 50%, transparent); }
+@media (max-width: 480px) { .info { padding: 10px; } .info h4 { font-size: 14px; } .buy { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

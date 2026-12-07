@@ -48,6 +48,35 @@ The **Sign in** button at the top right of the home page signs players in to the
 - **Continue with Google** uses LMNOP Games' own Google sign-in app, so Google's screen says LMNOP Games and never SkyDial. The button only appears once `GOOGLE_CLIENT_ID` at the top of `account.js` is filled in. That app's Web client ID must also be in Supabase (Authentication > Sign In / Providers > Google > Client IDs), after the one already there, and its authorized JavaScript origin must be `https://lmnop.games`. Signing in with Google gives the same account as signing in by email with that Gmail address.
 - Games under `lmnop.games/` share the sign-in automatically: a game that loads the same library with the same project address and key sees the player as signed in.
 
+## Store
+
+One store sells items for every game, at https://lmnop.games/store/ and inside the games themselves. Buying needs the LMNOP Games account (the same sign-in as above), and payment happens on Stripe's own page.
+
+- `store.js` is the whole store. `store/` is the store page, which shows it in the page. `store.css` styles it, inside its own shadow root, so it looks the same on the hub and inside any game.
+- What's for sale, what each player owns, and the checkout all live in the account backend, in the Pigs Gonna Blow repo (`supabase_store_schema.sql`, the `store-checkout` function). Its README says how to put an item on sale.
+- Each game's items are grouped under its title from `games.js`, matched by the game's `id`. So every game in `games.js` that sells something needs an `id` (lowercase letters, digits and dashes), and its store items use the same one.
+- Item pictures live here, in `assets/store/<game id>/<item id>.png`: a square picture about 256 px, on a transparent background, made from the game's own art. For example, the Pigs Gonna Blow dragons are cropped from the game's own `props.png`.
+- SkyDial keeps its own store and isn't listed here.
+
+### Add the store to a game
+
+Load the sign-in library and the store, then open it from a button:
+
+```html
+<script src="https://lmnop.games/vendor/supabase.js"></script>
+<script src="https://lmnop.games/store.js"></script>
+```
+
+```js
+LMNOP.store.resume({ game: "bandwick" });                 // on load: shows how a payment went, after Stripe
+storeButton.onclick = () => LMNOP.store.open({ game: "bandwick" });
+const mine = await LMNOP.store.owned("bandwick");         // the player's item ids, like ["lantern"]
+```
+
+- A game under lmnop.games shares the hub's sign-in, so that's all it needs. A game on another site (like pigsgonnablow.com) passes its own signed-in supabase-js client as `client`, and `onSignIn` to open its own sign-in when a signed-out player taps Buy.
+- Other options: `onPurchase(item)` runs when a purchase goes through, `onClose` when the store closes, and `returnTo` is the page Stripe sends the buyer back to (this page by default). The checkout only sends buyers back to lmnop.games or pigsgonnablow.com.
+- A game with a strict security policy needs to allow `https://lmnop.games` for scripts, styles and pictures, and `https://ljnshaoruygijgtcokwv.supabase.co` for connections.
+
 ## Update a game that lives in this repo
 
 Some games live in their own folder here instead of their own repo (`skydial/`, `driftspan/`; `sdrHam/` only redirects to `skydial/`). The folder's `index.html` is the whole game.

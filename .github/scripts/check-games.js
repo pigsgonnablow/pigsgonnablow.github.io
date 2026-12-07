@@ -24,7 +24,7 @@ const decode = s => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot
 const listed = [...noscript.matchAll(/<a href="([^"]*)">([\s\S]*?)<\/a>/g)].map(m => ({ url: decode(m[1]), title: decode(m[2].trim()) }));
 
 const STATUSES = ["live", "playable", "prototype", "coming-soon"];
-const seen = new Set();
+const seen = new Set(), ids = new Set();
 games.forEach((g, i) => {
   const name = g && g.title ? `"${g.title}"` : `Game #${i + 1}`;
   if (!g || typeof g !== "object") { problems.push(`${name} isn't a { ... } block.`); return; }
@@ -32,6 +32,11 @@ games.forEach((g, i) => {
   else if (seen.has(g.title)) problems.push(`${name} is listed twice.`);
   else seen.add(g.title);
   if (typeof g.tagline !== "string" || !g.tagline.trim()) problems.push(`${name} has no tagline.`);
+  if (g.id !== undefined) {
+    if (typeof g.id !== "string" || !/^[a-z0-9-]{1,32}$/.test(g.id)) problems.push(`${name} has id "${g.id}"; use lowercase letters, digits and dashes, like "bandwick".`);
+    else if (ids.has(g.id)) problems.push(`${name} has id "${g.id}", which another game already uses.`);
+    else ids.add(g.id);
+  }
   if (!STATUSES.includes(g.status)) problems.push(`${name} has status "${g.status}"; use ${STATUSES.join(", ")}.`);
   if (g.url !== undefined) {
     let u = null;

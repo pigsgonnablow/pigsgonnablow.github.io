@@ -117,3 +117,21 @@ footer p { margin: 0; }
 #acctGoogle { display: flex; justify-content: center; min-height: 44px; }
 #acctDlg .or { display: flex; align-items: center; gap: 10px; margin: 14px 0 !important; font-family: var(--mono) !important; font-size: 12px !important; text-transform: uppercase; letter-spacing: .1em; color: var(--muted) !important; }
 #acctDlg .or::before, #acctDlg .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+
+/* Top right of the hero: the Store link and the Sign in button. */
+.top { position: absolute; top: 16px; right: 16px; z-index: 3; display: flex; gap: 10px; }
+.top .acct { position: static; }
+a.acct { display: inline-flex; align-items: center; text-decoration: none; }
+.acct.shop { color: var(--yel); border-color: var(--yel); box-shadow: 0 0 14px -4px var(--yel); }
+.acct.shop:hover { color: var(--bg); background: var(--yel); }
+@media (max-width: 700px) { .top { top: 12px; right: 12px; } }
+
+/* The store page (store/): a short hero, then the store (store.js, styled by store.css). */
+.hero.small { padding: 70px 16px 130px; }
+.hero.small .logo { width: min(220px, 52vw); }
+.hero .home { position: relative; display: inline-block; }
+.hero.small .tagline { font-size: 22px; font-weight: 800; letter-spacing: .3em; margin-top: 14px; }
+.storepage main { padding-top: 36px; min-height: 50vh; }
+.storepage footer a { color: var(--muted); }
+.storepage footer a:hover { color: var(--text); }
+@media (max-width: 700px) { .hero.small { padding: 64px 16px 90px; } .hero.small .logo { width: min(170px, 48vw); } .hero.small .tagline { font-size: 18px; } }
