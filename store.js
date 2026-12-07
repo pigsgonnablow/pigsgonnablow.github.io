@@ -212,7 +212,9 @@
       if (!list.length) body.replaceChildren(el("p", "empty", "Loading\u2026"));
       try {
         session = await signedIn(sb);
-        const [rows, have] = await Promise.all([items(sb, opts.game), session ? owned(opts.game, { client: sb }) : []]);
+        // A network that never answers ends in the message below, not "Loading..." forever.
+        const slow = new Promise((_, no) => setTimeout(() => no(new Error("timed out")), 20e3));
+        const [rows, have] = await Promise.race([Promise.all([items(sb, opts.game), session ? owned(opts.game, { client: sb }) : []]), slow]);
         if (my !== gen || !alive) return;
         list = rows; mine = new Set(have);
         if (!list.length) { body.replaceChildren(el("p", "empty", "Nothing for sale here yet. Check back soon.")); filters.replaceChildren(); return; }
