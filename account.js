@@ -8,6 +8,11 @@
   const TURNSTILE_KEY = "0x4AAAAAAGZ8aKUfrxVESyl0"; // Cloudflare Turnstile, public; the secret lives only in Supabase
   const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
   const LINK_WAIT = "lmnop.linkWait";
+  // "Continue with Google": LMNOP Games' own Google sign-in app (its Web client ID, public by design), so Google's screen
+  // says LMNOP Games. Leave it empty and there's no Google button. The same ID must be listed in Supabase's Google
+  // provider (Client IDs), after the one Supabase's own Google flow uses.
+  const GOOGLE_CLIENT_ID = "";
+  const GSI_SRC = "https://accounts.google.com/gsi/client";
 
   const $ = id => document.getElementById(id);
   const btn = $("acctBtn"), dlg = $("acctDlg");
@@ -57,7 +62,7 @@
   // only when the dialog first opens, and stays invisible unless Cloudflare wants a tick in a box.
   // The page's Trusted Types rule only lets this one script address through.
   let ttPolicy = null;
-  try { if (window.trustedTypes) ttPolicy = trustedTypes.createPolicy("lmnop", { createScriptURL: u => { if (u === TURNSTILE_SRC) return u; throw new TypeError("blocked script: " + u); } }); }
+  try { if (window.trustedTypes) ttPolicy = trustedTypes.createPolicy("lmnop", { createScriptURL: u => { if (u === TURNSTILE_SRC || u === GSI_SRC) return u; throw new TypeError("blocked script: " + u); } }); }
   catch (e) { console.error("[account] trusted types:", e); }
 
   let captcha = null, asking = false;
@@ -89,6 +94,45 @@
     document.head.append(s);
   }));
 
+  // Google's button, loaded when the dialog first opens (so Google never sees anyone who doesn't sign in). Google signs
+  // the player in and hands back an ID token; Supabase checks it and signs in to the account with that email, the same
+  // account an email sign-in gives. A fresh nonce per try stops a token from one try being replayed.
+  let google = null;
+  const hex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
+  async function googleNonce() {
+    const raw = hex(crypto.getRandomValues(new Uint8Array(16)).buffer);
+    return { raw, hashed: hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw))) };
+  }
+  const loadGoogle = () => google || (google = new Promise(res => {
+    const s = document.createElement("script"); s.async = true;
+    try { s.src = ttPolicy ? ttPolicy.createScriptURL(GSI_SRC) : GSI_SRC; } catch (e) { console.error("[account]", e); google = null; return res(false); }
+    s.onload = async () => { try { await setUpGoogle(); res(true); } catch (e) { console.error("[account] google:", e); google = null; res(false); } };
+    s.onerror = () => { s.remove(); google = null; res(false); };
+    document.head.append(s);
+  }));
+  let nonce = null;
+  async function setUpGoogle() {
+    nonce = await googleNonce();
+    window.google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, nonce: nonce.hashed, callback: onGoogle, context: "signin", ux_mode: "popup", itp_support: true });
+    const el = $("acctGoogle");
+    window.google.accounts.id.renderButton(el, { type: "standard", theme: "filled_black", size: "large", text: "continue_with", shape: "rectangular", logo_alignment: "center", width: Math.max(200, Math.min(400, el.clientWidth || 320)) });
+    $("acctGoogleWrap").hidden = false;
+  }
+  async function onGoogle(resp) {
+    if (!sb) return say("Sign-in is unavailable right now.", true);
+    const used = nonce;
+    busy = true; say("Signing in with Google…");
+    let err = null;
+    try {
+      const { data, error } = await sb.auth.signInWithIdToken({ provider: "google", token: resp && resp.credential, nonce: used && used.raw });
+      if (error) err = authMsg(error); else if (data && data.session) session = data.session;
+    } catch (e) { err = authMsg(e); }
+    busy = false;
+    try { await setUpGoogle(); } catch (e) { console.error("[account] google:", e); } // a new nonce for the next try
+    if (err) return say(err, true);
+    say("You’re signed in.");
+  }
+
   // ---------- the dialog ----------
   let sb = null, session = null, ready = false, unavailable = false;
   let step = "email", sentTo = "", resendAt = 0, busy = false, msg = "", msgErr = false;
@@ -115,7 +159,7 @@
 
   btn.addEventListener("click", () => {
     if (unavailable) return;
-    if (!session) loadCaptcha();
+    if (!session) { loadCaptcha(); if (GOOGLE_CLIENT_ID) loadGoogle(); }
     if (!dlg.open) { if (!session && !msgErr) msg = ""; draw(); dlg.showModal(); }
   });
   $("acctClose").addEventListener("click", () => dlg.close());

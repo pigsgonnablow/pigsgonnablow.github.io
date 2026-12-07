@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data:; connect-src https://ljnshaoruygijgtcokwv.supabase.co; frame-src https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types lmnop; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com https://accounts.google.com/gsi/client; style-src 'self' https://accounts.google.com/gsi/style; img-src 'self' data:; connect-src https://ljnshaoruygijgtcokwv.supabase.co https://accounts.google.com/gsi/; frame-src https://challenges.cloudflare.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types lmnop goog#html; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>LMNOP Games</title>
   <meta name="description" content="LMNOP Games is an independent game studio. Play our games and prototypes.">
@@ -61,6 +61,7 @@
     <div class="dlghead"><h2 id="acctTitle">LMNOP Games account</h2><button class="x" id="acctClose" type="button" aria-label="Close">×</button></div>
     <form id="acctEmailForm" data-pane="email" novalidate>
       <p>One free account for every LMNOP game. New here? Entering your email creates it. No password: we email you a link and a code. <a href="https://www.pigsgonnablow.com/privacy.html" target="_blank" rel="noopener">Privacy</a></p>
+      <div class="google" id="acctGoogleWrap" hidden><div id="acctGoogle"></div><p class="or"><span>or use your email</span></p></div>
       <label>Email <input id="acctEmail" type="email" autocomplete="email" inputmode="email" maxlength="254"></label>
       <button class="btn main" type="submit">Send sign-in email</button>
     </form>

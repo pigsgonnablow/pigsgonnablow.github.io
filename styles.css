@@ -113,3 +113,7 @@ footer p { margin: 0; }
 #acctMsg { margin: 14px 0 0 !important; color: var(--text) !important; }
 #acctMsg.err { color: var(--mag) !important; }
 @media (max-width: 700px) { .acct { top: 12px; right: 12px; } }
+#acctDlg .google { margin-bottom: 4px; }
+#acctGoogle { display: flex; justify-content: center; min-height: 44px; }
+#acctDlg .or { display: flex; align-items: center; gap: 10px; margin: 14px 0 !important; font-family: var(--mono) !important; font-size: 12px !important; text-transform: uppercase; letter-spacing: .1em; color: var(--muted) !important; }
+#acctDlg .or::before, #acctDlg .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
