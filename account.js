@@ -14,9 +14,22 @@
   const GOOGLE_CLIENT_ID = "34318794181-t36mi3n9qah79vms851v7jvsgjlf09ga.apps.googleusercontent.com";
   const GSI_SRC = "https://accounts.google.com/gsi/client";
 
+  // mount() runs the button and dialog, once per page. The hub and the store pages carry the markup, so it runs on its
+  // own there (at the bottom). A game calls it through bar.js, which builds the same markup into the LMNOP Games bar.
+  // opts.client: a supabase-js client the page already has (a game on another site), so the page has one sign-in.
+  // opts.redirect: where the email's link lands (this page by default).
+  let mounted = null;
+  function mount(opts) {
+  opts = opts || {};
+  if (mounted) return mounted;
   const $ = id => document.getElementById(id);
   const btn = $("acctBtn"), dlg = $("acctDlg");
-  if (!btn || !dlg) return;
+  if (!btn || !dlg) return null;
+  mounted = {};
+  // A game with a minimum age (bar.js's data-min-age) has an "I'm 13 or older" box in the dialog. Until it's ticked,
+  // the email isn't sent and the Google button can't be pressed.
+  const age = $("acctAge");
+  if (age) age.addEventListener("change", () => { if (age.checked && msgErr) say(""); else draw(); });
 
   const emailOk = e => typeof e === "string" && e.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
   const codeOk = c => /^\d{6,10}$/.test(c);
@@ -140,6 +153,7 @@
 
   function draw() {
     const email = (session && session.user && session.user.email) || "";
+    if (age) { const w = $("acctGoogleWrap"); w.inert = !age.checked; w.classList.toggle("locked", !age.checked); }
     btn.hidden = false;
     btn.classList.toggle("me", !!session);
     btn.textContent = unavailable ? "Sign-in unavailable" : session ? (email[0] || "?").toUpperCase() : "Sign in";
@@ -173,7 +187,7 @@
     if (got.error) { busy = false; return say(got.error, true); }
     let err = null;
     try {
-      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/", captchaToken: got.token } });
+      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: opts.redirect || location.origin + location.pathname, captchaToken: got.token } });
       if (error) err = authMsg(error);
     } catch (e) { err = authMsg(e); }
     busy = false;
@@ -186,6 +200,7 @@
   $("acctEmailForm").addEventListener("submit", e => {
     e.preventDefault();
     const v = $("acctEmail").value.trim();
+    if (age && !age.checked) return say(`Please confirm you’re ${age.dataset.min} or older.`, true);
     if (!emailOk(v)) return say("Enter your email address, like name@example.com.", true);
     sendTo(v);
   });
@@ -214,11 +229,11 @@
   });
 
   draw();
-  try { if (window.supabase) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) { console.error("[account]", e); }
+  try { sb = opts.client || (window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null); } catch (e) { console.error("[account]", e); }
   if (!sb) { tidy(); unavailable = true; console.error("[account] supabase.js failed to load"); return draw(); }
   // The store (store.js) uses this same sign-in, and opens this dialog when a signed-out player taps Buy. app.js asks
   // signedIn() to carry the sign-in over to games on our other sites.
-  window.LMNOP_ACCOUNT = { client: sb, signIn: () => btn.click(), signedIn: () => !!session };
+  mounted = window.LMNOP_ACCOUNT = { client: sb, signIn: () => btn.click(), signedIn: () => !!session };
   sb.auth.onAuthStateChange((_ev, s) => {
     session = s || null;
     if (session) { try { localStorage.removeItem(LINK_WAIT); } catch (e) {} }
@@ -230,4 +245,8 @@
     ready = true; tidy(); draw();
     if (hashMsg && !session) { say(hashMsg, true); dlg.showModal(); }
   })();
+  return mounted;
+  }
+  window.LMNOP_ACCOUNT_MOUNT = mount;
+  if (document.getElementById("acctBtn")) mount();
 })();

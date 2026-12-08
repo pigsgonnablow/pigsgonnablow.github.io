@@ -1,0 +1,79 @@
+/* The LMNOP Games bar and its sign-in dialog (bar.js), for use inside any game. It looks like lmnop.games: neon on
+   near-black, monospace. Every rule is scoped to #lmnopBar.lmnopbar or #acctDlg.lmnopdlg and starts from the browser's
+   own defaults ("all: revert"), so a game's own styles for buttons, links or inputs don't leak in. */
+#lmnopBar.lmnopbar, #acctDlg.lmnopdlg {
+  --lb-bg: #07060b; --lb-card: #0f0d18; --lb-line: #2c2840; --lb-text: #f4f1ff; --lb-muted: #8d88a8;
+  --lb-cyan: #3ef0ff; --lb-mag: #ff3ea5; --lb-yel: #ffe23e;
+  --lb-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+#lmnopBar.lmnopbar *, #acctDlg.lmnopdlg *:where(:not(#acctGoogle *, #acctCaptcha *)) { all: revert; box-sizing: border-box; } /* Google's and Cloudflare's own widgets keep their styles */
+#lmnopBar.lmnopbar [hidden], #acctDlg.lmnopdlg [hidden] { display: none !important; }
+
+/* the bar */
+#lmnopBar.lmnopbar {
+  box-sizing: border-box; height: 44px; margin: 0; padding: 0 12px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: var(--lb-bg); border: 0; border-bottom: 2px solid var(--lb-cyan); box-shadow: 0 0 18px -6px var(--lb-cyan);
+  font: 12px/1 var(--lb-mono); color: var(--lb-text); text-align: left;
+}
+/* Pinned across the top of the screen, over the game. The game moves its own top controls down by --lmnop-bar-h. */
+#lmnopBar.lmnopbar.fixed {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  height: calc(44px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
+}
+:root:has(#lmnopBar.fixed) { --lmnop-bar-h: 44px; }
+#lmnopBar.lmnopbar .lb-home { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--lb-text); text-decoration: none; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; }
+#lmnopBar.lmnopbar .lb-home img { display: block; height: 30px; width: auto; filter: drop-shadow(0 0 8px rgba(255,62,165,.5)); }
+#lmnopBar.lmnopbar .lb-right { display: flex; align-items: center; gap: 8px; flex: none; }
+#lmnopBar.lmnopbar .lb-btn {
+  display: inline-flex; align-items: center; height: 30px; margin: 0; padding: 0 10px;
+  font: 800 12px/1 var(--lb-mono); text-transform: uppercase; letter-spacing: .1em; text-decoration: none; white-space: nowrap;
+  color: var(--lb-cyan); background: transparent; border: 2px solid var(--lb-cyan); border-radius: 0; box-shadow: 0 0 12px -4px var(--lb-cyan); cursor: pointer;
+}
+#lmnopBar.lmnopbar .lb-btn:hover:not(:disabled) { color: var(--lb-bg); background: var(--lb-cyan); }
+#lmnopBar.lmnopbar .lb-store { color: var(--lb-yel); border-color: var(--lb-yel); box-shadow: 0 0 12px -4px var(--lb-yel); }
+#lmnopBar.lmnopbar .lb-store:hover { color: var(--lb-bg); background: var(--lb-yel); }
+#lmnopBar.lmnopbar .lb-acct.me { justify-content: center; width: 30px; padding: 0; font-size: 15px; color: var(--lb-bg); background: var(--lb-cyan); }
+#lmnopBar.lmnopbar .lb-btn:disabled { opacity: .6; cursor: default; }
+#lmnopBar.lmnopbar a:focus-visible, #lmnopBar.lmnopbar button:focus-visible { outline: 2px solid var(--lb-yel); outline-offset: 2px; }
+@media (max-width: 560px) { #lmnopBar.lmnopbar .lb-name { display: none; } }
+@media (max-width: 380px) { #lmnopBar.lmnopbar .lb-long { display: none; } #lmnopBar.lmnopbar .lb-right { gap: 6px; } #lmnopBar.lmnopbar .lb-btn { padding: 0 8px; } }
+
+/* the sign-in dialog: the same as on lmnop.games */
+#acctDlg.lmnopdlg {
+  box-sizing: border-box; width: min(440px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); overflow: auto;
+  margin: auto; padding: 18px 20px 20px; text-align: left;
+  font: 14px/1.5 var(--lb-mono); color: var(--lb-text); background: var(--lb-card); border: 2px solid var(--lb-cyan); border-radius: 0; box-shadow: 0 0 40px -8px var(--lb-cyan);
+}
+#acctDlg.lmnopdlg::backdrop { background: rgba(0,0,0,.7); }
+#acctDlg.lmnopdlg .dlghead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+#acctDlg.lmnopdlg h2 { margin: 0; font: 800 18px/1.3 var(--lb-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-cyan); text-shadow: 0 0 10px var(--lb-cyan); }
+#acctDlg.lmnopdlg p { margin: 0 0 14px; color: #b9b4d3; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+#acctDlg.lmnopdlg p a { color: var(--lb-yel); }
+#acctDlg.lmnopdlg p b { color: var(--lb-text); font-weight: 700; word-break: break-all; }
+#acctDlg.lmnopdlg p.note { color: var(--lb-text); }
+#acctDlg.lmnopdlg form { margin: 0; }
+#acctDlg.lmnopdlg label { display: block; margin-bottom: 14px; font: 13px/1.5 var(--lb-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-muted); }
+#acctDlg.lmnopdlg input { display: block; width: 100%; margin: 6px 0 0; min-height: 44px; padding: 0 12px; font: 16px var(--lb-mono); text-transform: none; letter-spacing: normal; color: var(--lb-text); background: var(--lb-bg); border: 2px solid var(--lb-line); border-radius: 0; }
+#acctDlg.lmnopdlg input:focus { outline: none; border-color: var(--lb-cyan); }
+#acctDlg.lmnopdlg label.age { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 0 10px; text-transform: none; letter-spacing: normal; font-size: 14px; color: var(--lb-text); cursor: pointer; }
+#acctDlg.lmnopdlg label.age input { width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; accent-color: var(--lb-cyan); flex: none; }
+#acctDlg.lmnopdlg .google.locked { opacity: .35; pointer-events: none; }
+#acctDlg.lmnopdlg #acctCode { font-size: 22px; letter-spacing: .2em; }
+#acctDlg.lmnopdlg .btn { min-height: 44px; margin: 0; padding: 0 14px; font: 800 13px/1 var(--lb-mono); text-transform: uppercase; letter-spacing: .1em; color: var(--lb-text); background: transparent; border: 2px solid var(--lb-line); border-radius: 0; cursor: pointer; }
+#acctDlg.lmnopdlg .btn:hover:not(:disabled) { border-color: var(--lb-muted); }
+#acctDlg.lmnopdlg .btn:disabled { opacity: .5; cursor: default; }
+#acctDlg.lmnopdlg .btn:focus-visible, #acctDlg.lmnopdlg .x:focus-visible { outline: 2px solid var(--lb-yel); outline-offset: 2px; }
+#acctDlg.lmnopdlg .btn.main { width: 100%; color: var(--lb-bg); background: var(--lb-cyan); border-color: var(--lb-cyan); box-shadow: 0 0 16px -4px var(--lb-cyan); }
+#acctDlg.lmnopdlg .x { min-width: 40px; min-height: 40px; padding: 0; font: 24px/1 var(--lb-mono); color: var(--lb-muted); background: transparent; border: 0; cursor: pointer; }
+#acctDlg.lmnopdlg .x:hover { color: var(--lb-text); }
+#acctDlg.lmnopdlg .row { display: flex; gap: 8px; margin-top: 12px; }
+#acctDlg.lmnopdlg .row .btn { flex: 1; }
+#acctDlg.lmnopdlg .google { margin-bottom: 4px; }
+#acctDlg.lmnopdlg #acctGoogle { display: flex; justify-content: center; min-height: 44px; }
+#acctDlg.lmnopdlg .or { display: flex; align-items: center; gap: 10px; margin: 14px 0; font: 12px var(--lb-mono); text-transform: uppercase; letter-spacing: .1em; color: var(--lb-muted); }
+#acctDlg.lmnopdlg .or::before, #acctDlg.lmnopdlg .or::after { content: ""; flex: 1; border-top: 1px solid var(--lb-line); }
+#acctDlg.lmnopdlg #acctCaptcha { display: flex; justify-content: center; margin: 0 -20px; }
+#acctDlg.lmnopdlg #acctCaptcha:not(:empty) { margin-top: 12px; }
+#acctDlg.lmnopdlg #acctMsg { margin: 14px 0 0; color: var(--lb-text); }
+#acctDlg.lmnopdlg #acctMsg.err { color: var(--lb-mag); }

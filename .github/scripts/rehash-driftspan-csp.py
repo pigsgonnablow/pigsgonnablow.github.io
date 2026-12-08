@@ -27,7 +27,10 @@ class Inline(HTMLParser):
         if tag in self.blocks:
             a = dict(attrs)
             if tag == 'script' and 'src' in a:
-                fail('<script src=...> is not allowed: the policy has no source for external scripts.')
+                # only same-site scripts (the shared LMNOP Games bar and sign-in), which the policy allows as 'self'
+                if not (a['src'] or '').startswith('/') or (a['src'] or '').startswith('//'):
+                    fail('<script src=%s> is not allowed: only scripts from lmnop.games itself (src="/...") are.' % a['src'])
+                return
             self.cur = (tag, [])
 
     def handle_data(self, data):

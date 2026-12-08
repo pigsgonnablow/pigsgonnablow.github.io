@@ -45,8 +45,31 @@ The **Sign in** button at the top right of the home page signs players in to the
 - A Cloudflare "not a robot" check runs before the email is sent. It loads only when someone opens the dialog, and stays invisible unless Cloudflare wants a tick in a box.
 - A sign-in link only works in the browser that asked for it, so nobody can send a link that signs someone into another account. The code in the same email works on any device.
 - Signing out only signs out this browser.
-- **Continue with Google** uses LMNOP Games' own Google sign-in app, so Google's screen says LMNOP Games and never SkyDial. Its Web client ID is `GOOGLE_CLIENT_ID` at the top of `account.js` (Google Cloud project `lmnop-games`); leave it empty to hide the button. That app's Web client ID must also be in Supabase (Authentication > Sign In / Providers > Google > Client IDs), after the one already there, and its authorized JavaScript origin must be `https://lmnop.games`. Signing in with Google gives the same account as signing in by email with that Gmail address.
+- **Continue with Google** uses LMNOP Games' own Google sign-in app, so Google's screen says LMNOP Games and never SkyDial. Its Web client ID is `GOOGLE_CLIENT_ID` at the top of `account.js` (Google Cloud project `lmnop-games`); leave it empty to hide the button. That app's Web client ID must also be in Supabase (Authentication > Sign In / Providers > Google > Client IDs), after the one already there, and its authorized JavaScript origins must include `https://lmnop.games` and every other site that shows the bar (see below). Signing in with Google gives the same account as signing in by email with that Gmail address.
 - Games under `lmnop.games/` share the sign-in automatically: a game that loads the same library with the same project address and key sees the player as signed in.
+
+## The LMNOP Games bar in a game
+
+Every game gets the same bar (logo, Store, Sign in, All games) and the same sign-in as the hub, from one copy here: `bar.js` and `bar.css`. A fix to either reaches every game at once. Bandwick, Driftspan and Pigs Gonna Blow use it; SkyDial keeps its own sign-in.
+
+To add it to a game, put an empty bar where it should go, and load the scripts at the end of the page, in this order:
+
+```html
+<link rel="stylesheet" href="https://lmnop.games/bar.css">
+<nav id="lmnopBar" class="fixed" aria-label="LMNOP Games"></nav>
+...
+<script src="https://lmnop.games/vendor/supabase.js" defer></script>
+<script src="https://lmnop.games/account.js" defer></script>
+<script src="https://lmnop.games/bar.js" defer></script>
+```
+
+- `class="fixed"` pins the bar across the top of the screen, over the game. Move the game's own top controls down with `top: calc(var(--lmnop-bar-h, 0px) + …)`, which is 0 if the bar ever fails to load. Leave `fixed` out to put the bar somewhere else, like Pigs Gonna Blow's title screen.
+- The sign-in dialog is `account.js`, the same code as the hub: email with a link and code, or Continue with Google. `bar.js` only builds the bar and the dialog's markup, then starts it. The email's link brings the player back to the same game page.
+- A game on another site with its own supabase-js client (Pigs Gonna Blow) sets `window.LMNOP_ACCOUNT_CLIENT` to it before `bar.js` runs, and skips loading `supabase.js` again.
+- `data-min-age="13"` on `bar.js`'s tag adds an "I'm 13 or older" box that has to be ticked before the email is sent or the Google button can be pressed. Pigs Gonna Blow uses it.
+- Once the bar has run, `window.LMNOP_ACCOUNT.signIn()` opens the dialog and `window.LMNOP_ACCOUNT.client` is the signed-in client, which the store also uses.
+- A game with a strict security policy needs: scripts from lmnop.games, `https://challenges.cloudflare.com` and `https://accounts.google.com/gsi/client`; styles from lmnop.games and `https://accounts.google.com/gsi/style`; pictures from lmnop.games; connections to `https://ljnshaoruygijgtcokwv.supabase.co` and `https://accounts.google.com/gsi/`; frames from Cloudflare and `https://accounts.google.com/gsi/`; and, with Trusted Types, `trusted-types lmnop goog#html`. Driftspan's policy is an example.
+- Continue with Google only works on sites listed under the LMNOP Games Google app's Authorized JavaScript origins (Google Cloud project `lmnop-games` > Google Auth Platform > Clients): `https://lmnop.games`, `https://www.pigsgonnablow.com`. A new site needs adding there.
 
 ## Store
 
@@ -88,7 +111,7 @@ cp path/to/driftspan.html driftspan/index.html
 git add driftspan/index.html && git commit -m "Driftspan: <what changed>" && git push
 ```
 
-Driftspan carries its own strict security policy in a `<meta>` tag. It makes no requests to other sites (the Nunito font is embedded in the file), and its one inline `<script>` and `<style>` are allowed by their sha256 hashes. So after any edit to the game's script or styles, recompute the hashes after copying it here, or the game won't run:
+Driftspan carries its own strict security policy in a `<meta>` tag. Its only requests to other sites are for the LMNOP Games bar's sign-in (Supabase, Cloudflare's check and Google's button; the Nunito font is embedded in the file), and its one inline `<script>` and `<style>` are allowed by their sha256 hashes. The bar's scripts at the end of the file load from lmnop.games itself (`src="/..."`), which the hash script allows. So after any edit to the game's script or styles, recompute the hashes after copying it here, or the game won't run:
 
 ```sh
 python3 .github/scripts/rehash-driftspan-csp.py driftspan/index.html
