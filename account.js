@@ -115,8 +115,8 @@
     nonce = await googleNonce();
     window.google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, nonce: nonce.hashed, callback: onGoogle, context: "signin", ux_mode: "popup", itp_support: true });
     const el = $("acctGoogle");
-    window.google.accounts.id.renderButton(el, { type: "standard", theme: "filled_black", size: "large", text: "continue_with", shape: "rectangular", logo_alignment: "center", width: Math.max(200, Math.min(400, el.clientWidth || 320)) });
-    $("acctGoogleWrap").hidden = false;
+    $("acctGoogleWrap").hidden = false; // shown first, so the button can be sized to the form's width
+    window.google.accounts.id.renderButton(el, { type: "standard", theme: "filled_black", size: "large", text: "continue_with", shape: "rectangular", logo_alignment: "center", width: Math.max(200, Math.min(400, el.clientWidth || 280)) });
   }
   async function onGoogle(resp) {
     if (!sb) return say("Sign-in is unavailable right now.", true);
