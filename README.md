@@ -45,7 +45,7 @@ The **Sign in** button at the top right of the home page signs players in to the
 - A Cloudflare "not a robot" check runs before the email is sent. It loads only when someone opens the dialog, and stays invisible unless Cloudflare wants a tick in a box.
 - A sign-in link only works in the browser that asked for it, so nobody can send a link that signs someone into another account. The code in the same email works on any device.
 - Signing out only signs out this browser.
-- **Continue with Google** uses LMNOP Games' own Google sign-in app, so Google's screen says LMNOP Games and never SkyDial. The button only appears once `GOOGLE_CLIENT_ID` at the top of `account.js` is filled in. That app's Web client ID must also be in Supabase (Authentication > Sign In / Providers > Google > Client IDs), after the one already there, and its authorized JavaScript origin must be `https://lmnop.games`. Signing in with Google gives the same account as signing in by email with that Gmail address.
+- **Continue with Google** uses LMNOP Games' own Google sign-in app, so Google's screen says LMNOP Games and never SkyDial. Its Web client ID is `GOOGLE_CLIENT_ID` at the top of `account.js` (Google Cloud project `lmnop-games`); leave it empty to hide the button. That app's Web client ID must also be in Supabase (Authentication > Sign In / Providers > Google > Client IDs), after the one already there, and its authorized JavaScript origin must be `https://lmnop.games`. Signing in with Google gives the same account as signing in by email with that Gmail address.
 - Games under `lmnop.games/` share the sign-in automatically: a game that loads the same library with the same project address and key sees the player as signed in.
 
 ## Store

@@ -11,7 +11,7 @@
   // "Continue with Google": LMNOP Games' own Google sign-in app (its Web client ID, public by design), so Google's screen
   // says LMNOP Games. Leave it empty and there's no Google button. The same ID must be listed in Supabase's Google
   // provider (Client IDs), after the one Supabase's own Google flow uses.
-  const GOOGLE_CLIENT_ID = "";
+  const GOOGLE_CLIENT_ID = "34318794181-t36mi3n9qah79vms851v7jvsgjlf09ga.apps.googleusercontent.com";
   const GSI_SRC = "https://accounts.google.com/gsi/client";
 
   const $ = id => document.getElementById(id);
