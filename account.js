@@ -216,8 +216,9 @@
   draw();
   try { if (window.supabase) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) { console.error("[account]", e); }
   if (!sb) { tidy(); unavailable = true; console.error("[account] supabase.js failed to load"); return draw(); }
-  // The store (store.js) uses this same sign-in, and opens this dialog when a signed-out player taps Buy.
-  window.LMNOP_ACCOUNT = { client: sb, signIn: () => btn.click() };
+  // The store (store.js) uses this same sign-in, and opens this dialog when a signed-out player taps Buy. app.js asks
+  // signedIn() to carry the sign-in over to games on our other sites.
+  window.LMNOP_ACCOUNT = { client: sb, signIn: () => btn.click(), signedIn: () => !!session };
   sb.auth.onAuthStateChange((_ev, s) => {
     session = s || null;
     if (session) { try { localStorage.removeItem(LINK_WAIT); } catch (e) {} }

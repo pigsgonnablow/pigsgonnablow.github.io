@@ -23,6 +23,25 @@
     catch (e) { return null; }
   }
 
+  // Our games on other sites (browsers keep sign-ins per site). Opening one while signed in here takes the sign-in along:
+  // the account backend makes a one-time code (create_account_handoff, in the Pigs Gonna Blow repo) and the game,
+  // opened with #lmnop_handoff=<code>, trades it for a sign-in to the same account. Signed out, or anything failing,
+  // just opens the game as before.
+  const SIGN_IN_HOSTS = ["www.pigsgonnablow.com", "pigsgonnablow.com"];
+  const carriesSignIn = u => { try { const x = new URL(u); return x.protocol === "https:" && SIGN_IN_HOSTS.includes(x.host); } catch (e) { return false; } };
+  function openSignedIn(e, url) {
+    const acct = window.LMNOP_ACCOUNT;
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; // a new-tab click keeps its own way
+    if (!acct || !acct.client || !acct.signedIn || !acct.signedIn()) return;
+    e.preventDefault();
+    const w = window.open("about:blank", "_blank"); // now, inside the click, so the browser doesn't block it
+    const go = href => { if (w) { try { w.opener = null; } catch (x) {} w.location.href = href; } else location.href = href; };
+    const slow = new Promise(res => setTimeout(() => res(null), 4000));
+    Promise.race([acct.client.rpc("create_account_handoff").then(r => (r && !r.error && typeof r.data === "string" ? r.data : null)), slow])
+      .catch(() => null)
+      .then(code => go(code && /^[0-9a-f]{64}$/.test(code) ? url.split("#")[0] + "#lmnop_handoff=" + code : url));
+  }
+
   // Pictures must come from this site (the security policy blocks anything else anyway).
   function safeImage(u) {
     if (!u) return null;
@@ -39,6 +58,7 @@
     const linked = !!url;
     const c = el(linked ? "a" : "div", "card" + (g.featured ? " featured" : "") + (linked ? "" : " disabled"));
     if (linked) { c.href = url; c.target = "_blank"; c.rel = "noopener"; }
+    if (linked && carriesSignIn(url)) c.addEventListener("click", e => openSignedIn(e, url));
     c.style.setProperty("--accent", safeColor(g.color));
     c.append(el("span", "num", String(i + 1).padStart(2, "0")));
     const art = el("div", "art");
