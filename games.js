@@ -29,12 +29,12 @@ window.LMNOP_GAMES = [
   {
     id: "forest-sim",
     title: "Forest Sim",
-    tagline: "Wander a low-poly forest, gather sticks, grass and ore, and craft your first tools.",
+    tagline: "Survive a low-poly forest through the seasons: gather, craft tools, hunt, build shelters and smelt iron.",
     status: "prototype",
     url: "https://lmnop.games/forest-sim/",
     image: "assets/games/forestsim.jpg",
     color: "#5aa469",
-    tags: ["Sandbox", "3D", "Desktop"],
+    tags: ["Survival", "Crafting", "3D", "Desktop"],
   },
   {
     id: "driftspan",
