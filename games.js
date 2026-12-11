@@ -51,7 +51,7 @@ window.LMNOP_GAMES = [
     title: "Skydial",
     tagline: "Live shortwave radio from around the globe.",
     status: "live",
-    url: "https://lmnop.games/skydial/",
+    url: "https://skydialradio.com/",
     image: "assets/games/skydial.jpg",
     color: "#2bb3a3",
     tags: ["Live radio", "3D"],

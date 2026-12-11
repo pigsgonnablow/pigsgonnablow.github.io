@@ -9,6 +9,7 @@ The LMNOP Games studio hub. It's a plain static site, so there's no build step, 
 3. Fill in the title, a one-line tagline, the status (`live` for a finished app or service, `playable`, `prototype` or `coming-soon`), the link, the picture and a `color` (a hex color that shows up well on black, used for the card's glow).
    A game in another pigsgonnablow repo with Pages turned on lives at `https://lmnop.games/<repo-name>/`, so link that. Leave `url` out to show "Coming soon".
 4. In `index.html`, add the game to the `<noscript>` list too (title, link, tagline). That list is what search engines and visitors without JavaScript see.
+   If the game lives at `https://lmnop.games/...`, also add its link to `sitemap.xml` (see "Search engines" below).
 5. Push to `main`. The site updates in a minute or two.
 6. Check the "Check game list" run on the repo's Actions tab. It fails if the `<noscript>` list and `games.js` don't match (same titles and links), if a status isn't one of the four above, if a link isn't a full `https://` url, if a picture isn't a file in `assets/games/`, if a color isn't a hex color like `#4fb3ff`, or if `tags` isn't a list. Run it yourself first with `node .github/scripts/check-games.js`.
 
@@ -102,7 +103,7 @@ const mine = await LMNOP.store.owned("bandwick");         // the player's item i
 
 ## Update a game that lives in this repo
 
-Some games live in their own folder here instead of their own repo (`skydial/`, `driftspan/`; `sdrHam/` only redirects to `skydial/`). The folder's `index.html` is the whole game.
+Some games live in their own folder here instead of their own repo (`driftspan/`; `skydial/` and `sdrHam/` only redirect to skydialradio.com, where SkyDial now lives). The folder's `index.html` is the whole game.
 
 Driftspan is one file. To update it, replace `driftspan/index.html` with the new `driftspan.html` and push to `main`:
 
@@ -128,3 +129,12 @@ It's live at https://lmnop.games/driftspan/ a minute or two later. If the old ve
 - The `CNAME` file holds `lmnop.games`.
 - In Cloudflare DNS for lmnop.games, add the four GitHub Pages A records (185.199.108.153, .109.153, .110.153, .111.153) and a `www` CNAME to `<account>.github.io`, with the proxy set to "DNS only".
 - Point lmnopgames.com at lmnop.games with a Cloudflare redirect rule.
+
+## Search engines
+
+- `robots.txt` lets every crawler in and points to `sitemap.xml`. The sitemap lists every page on lmnop.games worth finding: the hub, the store, and each game under lmnop.games. The "Check game list" run fails if a game in `games.js` with an `https://lmnop.games/...` link is missing from it.
+- The hub's `<title>` and description name the games. When you add a game, add its name to the description in `index.html` too.
+- The hub carries Organization and WebSite structured data (the `application/ld+json` block in `index.html`). The security policy doesn't block it, because browsers never run it as code.
+- Each game page should have, in its `<head>`: a `<title>` like "Game: what you do · LMNOP Games", a `<meta name="description">` (its tagline), a `<link rel="canonical">` to its own address, Open Graph tags (`og:title`, `og:description`, `og:url`, and `og:image` pointing at its picture in `assets/games/` as a full `https://lmnop.games/...` link), `twitter:card`, and a `VideoGame` `application/ld+json` block. `driftspan/index.html` has a full set to copy.
+- Driftspan is replaced whole on each update, so copy those tags back in after its `<title>` and rerun the hash script. The "Check game list" run fails if they're missing.
+- After a change, Google Search Console (for lmnop.games) shows what Google sees and lets you resubmit the sitemap.

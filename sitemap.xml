@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Every page on lmnop.games that search engines should find. Add a game's page here when you add it to games.js. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://lmnop.games/</loc></url>
+  <url><loc>https://lmnop.games/bandwick/</loc></url>
+  <url><loc>https://lmnop.games/forest-sim/</loc></url>
+  <url><loc>https://lmnop.games/driftspan/</loc></url>
+  <url><loc>https://lmnop.games/store/</loc></url>
+</urlset>

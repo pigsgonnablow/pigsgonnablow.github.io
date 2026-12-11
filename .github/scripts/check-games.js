@@ -60,6 +60,17 @@ for (const l of listed) {
   if (!games.some(g => g && g.title === l.title)) problems.push(`"${l.title}" is in the <noscript> list in index.html but not in games.js.`);
 }
 
+// Search engines: every game page on lmnop.games is in sitemap.xml, and Driftspan (replaced whole on each update) keeps its search tags.
+const sitemap = fs.existsSync(path.join(root, "sitemap.xml")) ? fs.readFileSync(path.join(root, "sitemap.xml"), "utf8") : "";
+if (!sitemap) problems.push("sitemap.xml is missing.");
+games.forEach(g => {
+  if (g && typeof g.url === "string" && g.url.startsWith("https://lmnop.games/") && !sitemap.includes(`<loc>${g.url}</loc>`))
+    problems.push(`"${g.title}" (${g.url}) isn't in sitemap.xml; add a <url><loc>${g.url}</loc></url> line.`);
+});
+const drift = fs.readFileSync(path.join(root, "driftspan", "index.html"), "utf8");
+for (const [what, re] of [["meta description", /<meta name="description"/], ["canonical link", /<link rel="canonical"/], ["og:image", /<meta property="og:image"/]])
+  if (!re.test(drift)) problems.push(`driftspan/index.html has no ${what}. Copy the search tags back in after its <title> (see README, "Search engines").`);
+
 if (problems.length) {
   console.error("Game list problems:\n- " + problems.join("\n- "));
   process.exit(1);
