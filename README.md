@@ -6,7 +6,7 @@ The LMNOP Games studio hub. It's a plain static site, so there's no build step, 
 
 1. Put a picture in `assets/games/` (16:10, 800×500, JPEG). Make it from the game's own art or a real screenshot, with the game's panels hidden if they get in the way. For example, `skydial.jpg` is the game's own globe, rendered full screen with live receiver data and everything else on the page hidden.
 2. Open `games.js` and copy one of the blocks.
-3. Fill in the title, a one-line tagline, the status (`live` for a finished app or service, `playable`, `prototype` or `coming-soon`), the link, the picture and a `color` (a hex color that shows up well on black, used for the card's glow).
+3. Fill in the `id` (lowercase letters, digits and dashes, used by the store and the usage stats), the title, a one-line tagline, the status (`live` for a finished app or service, `playable`, `prototype` or `coming-soon`), the link, the picture and a `color` (a hex color that shows up well on black, used for the card's glow).
    A game in another pigsgonnablow repo with Pages turned on lives at `https://lmnop.games/<repo-name>/`, so link that. Leave `url` out to show "Coming soon".
 4. In `index.html`, add the game to the `<noscript>` list too (title, link, tagline). That list is what search engines and visitors without JavaScript see.
    If the game lives at `https://lmnop.games/...`, also add its link to `sitemap.xml` (see "Search engines" below).
@@ -71,6 +71,18 @@ To add it to a game, put an empty bar where it should go, and load the scripts a
 - Once the bar has run, `window.LMNOP_ACCOUNT.signIn()` opens the dialog and `window.LMNOP_ACCOUNT.client` is the signed-in client, which the store also uses.
 - A game with a strict security policy needs: scripts from lmnop.games, `https://challenges.cloudflare.com` and `https://accounts.google.com/gsi/client`; styles from lmnop.games and `https://accounts.google.com/gsi/style`; pictures from lmnop.games; connections to `https://ljnshaoruygijgtcokwv.supabase.co` and `https://accounts.google.com/gsi/`; frames from Cloudflare and `https://accounts.google.com/gsi/`; and, with Trusted Types, `trusted-types lmnop goog#html`. Driftspan's policy is an example.
 - Continue with Google only works on sites listed under the LMNOP Games Google app's Authorized JavaScript origins (Google Cloud project `lmnop-games` > Google Auth Platform > Clients): `https://lmnop.games`, `https://www.pigsgonnablow.com`. A new site needs adding there.
+
+## Usage stats
+
+Like SkyDial, the site counts which buttons and links get pressed, anonymously, so you can see what people use. The numbers are on the Pigs Gonna Blow stats dashboard (https://www.pigsgonnablow.com/tools/stats-dashboard.html), on its **lmnop.games** tab, behind the same stats password.
+
+- What's counted: each game card (as `play_<game id>`), the filter buttons, Store, Sign in and Sign out, a sign-in email sent, a sign-in by code or with Google, the bar's logo, Store and All games links inside every game, the store's game tabs, Buy and Sign in to buy, and each visit to the hub and the store page. Per day, the dashboard shows how many times and by how many people, plus how many people were on a phone, tablet or desktop and signed in or not.
+- How: `account.js` (which every page with sign-in or the bar loads) counts presses on anything with a `data-use="name"` attribute, and about once a minute, and as the page is hidden or closed, sends the names and counts to the account backend (`lmnop_put_use`, in the Pigs Gonna Blow repo's `supabase_lmnop_features.sql`). Nothing about who is sent: no account, email, address or page. "People" are counted by the browser saying it's using that name for the first time today.
+- Nothing is counted when the browser asks not to be tracked (Do Not Track or Global Privacy Control).
+- To leave your own presses out, open https://lmnop.games/?nocount=1 once on each device and browser (and `https://www.pigsgonnablow.com/?nocount=1` for the bar in Pigs Gonna Blow). `?nocount=0` turns counting back on.
+- A new game's card is counted on its own, as long as it has an `id` in `games.js`.
+- To count a new button, give it `data-use="some_name"`, and add the name to `lmnop_use_name_ok()` in the Pigs Gonna Blow repo's `supabase_lmnop_features.sql` (with a new migration) and to `LF_NAMES` in its `tools/stats-dashboard.html`. The backend ignores names it doesn't know.
+- The security policy needs no change: the counts go to the same Supabase address that sign-in uses.
 
 ## Store
 

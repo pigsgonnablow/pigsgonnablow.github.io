@@ -143,6 +143,7 @@
     busy = false;
     try { await setUpGoogle(); } catch (e) { console.error("[account] google:", e); } // a new nonce for the next try
     if (err) return say(err, true);
+    use("signin_google");
     say("You’re signed in.");
   }
 
@@ -192,6 +193,7 @@
     } catch (e) { err = authMsg(e); }
     busy = false;
     if (err) return say(err, true);
+    use("signin_email");
     sentTo = email; step = "code"; resendAt = Date.now() + 60e3; say("");
     try { localStorage.setItem(LINK_WAIT, String(Date.now())); } catch (e) {} // this browser may now take the email's link
     setTimeout(() => $("acctCode").focus(), 0);
@@ -217,6 +219,7 @@
     } catch (e) { err = authMsg(e); }
     busy = false;
     if (err) return say(err, true);
+    use("signin_code");
     $("acctCode").value = ""; say("You’re signed in.");
   });
   $("acctResend").addEventListener("click", () => sendTo(sentTo));
@@ -247,6 +250,78 @@
   })();
   return mounted;
   }
+  // ---------- Usage counts (anonymous) ----------
+  // To see what people actually use, as SkyDial does: a press on anything with a data-use name (a game card, a filter,
+  // Store, the bar's links, the store's Buy...) or one of the ids below is counted here, and about once a minute (and as
+  // the page closes) the counts go to the account backend as names and numbers only ({"play_bandwick": 2}), with, per
+  // name, whether this browser is using it for the first time today (that's how "people" are counted), and once a day
+  // whether it's a phone, tablet or desktop and signed in or not. No account, email, address or page is sent, and the
+  // backend keeps only each day's totals (lmnop_put_use in the Pigs Gonna Blow repo's supabase_lmnop_features.sql;
+  // they show on its stats dashboard's lmnop.games tab). Nothing is counted when the browser asks not to be tracked
+  // (Do Not Track or Global Privacy Control), or on a device where ?nocount=1 was opened (?nocount=0 undoes it).
+  const USE_IDS = { acctBtn: "signin", acctOut: "signout" };
+  const USE_KEY = "lmnop.use", NOCOUNT_KEY = "lmnop.nocount";
+  const usePending = {};
+  let useAt = Date.now(), useDead = false;
+  const useDay = () => new Date().toISOString().slice(0, 10);
+  try {
+    const nc = new URLSearchParams(location.search).get("nocount");
+    if (nc === "1") localStorage.setItem(NOCOUNT_KEY, "1"); else if (nc === "0") localStorage.removeItem(NOCOUNT_KEY);
+  } catch (e) {}
+  function useOff() {
+    if (navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.globalPrivacyControl === true) return true;
+    try { return localStorage.getItem(NOCOUNT_KEY) === "1"; } catch (e) { return false; }
+  }
+  function use(name) {
+    if (useDead || useOff() || !/^[a-z][a-z0-9_]{0,30}$/.test(name)) return;
+    usePending[name] = Math.min(20, (usePending[name] || 0) + 1);
+  }
+  // The name a press counts as: the first element from the tap outward (through the store's shadow root) with one.
+  function useOf(e) {
+    const path = typeof e.composedPath === "function" ? e.composedPath() : [e.target];
+    for (const el of path) {
+      if (!el || el === document || el === window || !el.getAttribute) continue;
+      const n = el.getAttribute("data-use") || (el.id && USE_IDS[el.id]);
+      if (n) return n;
+    }
+    return null;
+  }
+  document.addEventListener("click", e => { if (e.isTrusted) { const n = useOf(e); if (n) use(n); } }, true); // capture: a handler that stops the click still counts
+  function useDev() {
+    const coarse = matchMedia("(pointer: coarse)").matches;
+    return !coarse ? "desktop" : Math.min(screen.width, screen.height) < 600 ? "phone" : "tablet";
+  }
+  function useSend() {
+    const names = Object.keys(usePending);
+    if (!names.length || useDead || useOff()) return;
+    const counts = {}; for (const k of names) { counts[k] = usePending[k]; delete usePending[k]; }
+    // Which of these this browser hasn't used yet today, and whether it's been counted as active today.
+    let seen = { d: "", f: [] };
+    try { const v = JSON.parse(localStorage.getItem(USE_KEY) || "null"); if (v && v.d === useDay() && Array.isArray(v.f)) seen = v; } catch (e) {}
+    if (seen.d !== useDay()) seen = { d: useDay(), f: [] };
+    const fresh = names.filter(k => !seen.f.includes(k));
+    if (!seen.f.includes("active")) fresh.push("active");
+    seen.f = [...seen.f, ...fresh].slice(-200);
+    try { localStorage.setItem(USE_KEY, JSON.stringify(seen)); } catch (e) {}
+    const signed = !!(mounted && mounted.signedIn && mounted.signedIn());
+    useAt = Date.now();
+    try {
+      fetch(SUPABASE_URL + "/rest/v1/rpc/lmnop_put_use", {
+        method: "POST", keepalive: true, cache: "no-store", credentials: "omit",
+        headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_counts: counts, p_new: fresh, p_dev: useDev(), p_acct: signed ? "signed" : "guest" }),
+      }).then(r => { if (r.status === 404) useDead = true; }).catch(() => {}); // 404: not in the backend yet, so stop trying
+    } catch (e) {}
+  }
+  setInterval(() => { if (Date.now() - useAt >= 60e3) useSend(); }, 15e3);
+  addEventListener("pagehide", useSend);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") useSend(); });
+  // A visit to the hub or the store page (on lmnop.games itself, not a copy elsewhere), counted like a press.
+  if (location.hostname === "lmnop.games") {
+    if (location.pathname === "/") use("visit");
+    else if (location.pathname === "/store/") use("visit_store");
+  }
+
   window.LMNOP_ACCOUNT_MOUNT = mount;
   if (document.getElementById("acctBtn")) mount();
 })();

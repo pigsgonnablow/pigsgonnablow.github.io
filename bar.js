@@ -36,13 +36,13 @@
   nav.classList.add("lmnopbar");
   if (!nav.getAttribute("aria-label")) nav.setAttribute("aria-label", "LMNOP Games");
   nav.replaceChildren(
-    h("a", { class: "lb-home", href: HUB + "/" },
+    h("a", { class: "lb-home", href: HUB + "/", "data-use": "bar_home" },
       h("img", { src: HUB + "/assets/logo.svg", alt: "LMNOP Games", width: "50", height: "34" }),
       h("span", { class: "lb-name" }, "LMNOP Games")),
     h("div", { class: "lb-right" },
-      h("a", { class: "lb-btn lb-store", href: HUB + "/store/" }, "Store"),
+      h("a", { class: "lb-btn lb-store", href: HUB + "/store/", "data-use": "bar_store" }, "Store"),
       h("button", { class: "lb-btn lb-acct", id: "acctBtn", type: "button", "aria-haspopup": "dialog", hidden: true }, "Sign in"),
-      h("a", { class: "lb-btn lb-all", href: HUB + "/" }, h("span", {}, "◀ ", h("span", { class: "lb-long" }, "All "), "games"))));
+      h("a", { class: "lb-btn lb-all", href: HUB + "/", "data-use": "bar_all" }, h("span", {}, "◀ ", h("span", { class: "lb-long" }, "All "), "games"))));
 
   // The same dialog as the hub's (index.html), with the same ids, so account.js runs it unchanged.
   if (!document.getElementById("acctDlg")) {

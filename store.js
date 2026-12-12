@@ -145,8 +145,8 @@
       const b = el("button", "buy"); b.type = "button";
       if (have) { b.textContent = "\u2713 Yours"; b.disabled = true; b.className = "buy owned"; }
       else if (!it.stripe_price_id) { b.textContent = "Coming soon"; b.disabled = true; }
-      else if (!session) { b.textContent = "Sign in to buy"; b.addEventListener("click", () => signIn()); }
-      else { b.textContent = "Buy"; b.disabled = busy; b.addEventListener("click", () => buy(it, b)); }
+      else if (!session) { b.textContent = "Sign in to buy"; b.dataset.use = "buy_signin"; b.addEventListener("click", () => signIn()); }
+      else { b.textContent = "Buy"; b.dataset.use = "buy"; b.disabled = busy; b.addEventListener("click", () => buy(it, b)); }
       b.setAttribute("aria-label", `${b.textContent}: ${it.name}`);
       foot.append(b);
       info.append(foot);
@@ -159,7 +159,7 @@
       filters.replaceChildren();
       if (!opts.game && games.length > 1) {
         for (const id of ["all", ...games]) {
-          const b = el("button", "chip", id === "all" ? "All" : gameInfo(id, opts).title); b.type = "button";
+          const b = el("button", "chip", id === "all" ? "All" : gameInfo(id, opts).title); b.type = "button"; b.dataset.use = "store_tab"; // counted by account.js
           b.setAttribute("aria-pressed", String(filter === id));
           b.addEventListener("click", () => { filter = id; draw(); });
           filters.append(b);

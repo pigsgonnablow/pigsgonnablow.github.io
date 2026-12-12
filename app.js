@@ -58,6 +58,9 @@
     const linked = !!url;
     const c = el(linked ? "a" : "div", "card" + (g.featured ? " featured" : "") + (linked ? "" : " disabled"));
     if (linked) { c.href = url; c.target = "_blank"; c.rel = "noopener"; }
+    // Counted as play_<id> (account.js's usage counts), dashes made underscores; a game without an id isn't counted.
+    const id = str(g.id).toLowerCase().replace(/-/g, "_");
+    if (linked && /^[a-z0-9_]{1,24}$/.test(id)) c.dataset.use = "play_" + id;
     if (linked && carriesSignIn(url)) c.addEventListener("click", e => openSignedIn(e, url));
     c.style.setProperty("--accent", safeColor(g.color));
     c.append(el("span", "num", String(i + 1).padStart(2, "0")));
@@ -101,6 +104,7 @@
   const shown = FILTERS.filter(([k]) => k === "all" || used.has(k));
   if (shown.length > 2) shown.forEach(([k, label]) => {
     const b = el("button", "chip", label); b.type = "button"; b.dataset.f = k;
+    b.dataset.use = "filter_" + (k === "coming-soon" ? "soon" : k); // counted by account.js
     b.addEventListener("click", () => render(k)); bar.append(b);
   });
   render("all");
