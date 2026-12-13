@@ -78,7 +78,16 @@
     const badge = el("span", "status " + g.status);
     if (g.status === "live") badge.append(el("span", "dot"), LABELS.live); // a pulsing "on air" dot
     else badge.textContent = (g.status === "playable" ? "● " : "◆ ") + LABELS[g.status];
-    body.append(badge, el("h3", "", title), el("p", "", str(g.tagline)));
+    // The game's own lettering in place of the title text, when it has some (the title stays as its alt text).
+    const h3 = el("h3", "", title);
+    const mark = safeImage(g.wordmark);
+    if (mark) {
+      const img = el("img"); img.alt = title; img.className = "wordmark";
+      img.onerror = () => { h3.textContent = title; }; // a missing wordmark falls back to the title text
+      img.src = mark;
+      h3.replaceChildren(img);
+    }
+    body.append(badge, h3, el("p", "", str(g.tagline)));
     const tags = el("ul", "tags");
     (Array.isArray(g.tags) ? g.tags : []).forEach(t => tags.append(el("li", "", str(t))));
     const play = el("span", "play", linked ? (g.status === "live" ? "Tune in ▶" : "Press start ▶") : "Coming soon");

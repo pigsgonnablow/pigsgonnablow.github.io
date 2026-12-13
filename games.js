@@ -3,6 +3,7 @@
 //
 // status: "live" | "playable" | "prototype" | "coming-soon"   ("live" is for finished apps and services, like Skydial)
 // image:  optional. Without one, the card shows a colored tile with the title's first letter.
+// wordmark: optional. The game's own lettering (a see-through PNG in assets/games/), shown instead of the title text.
 // id:     short name the store knows the game by (lowercase, dashes), like "bandwick". Its items in the store use it.
 // url:    optional. Without one, the card shows "Coming soon" and isn't clickable.
 window.LMNOP_GAMES = [
@@ -18,11 +19,12 @@ window.LMNOP_GAMES = [
   },
   {
     id: "forest-sim",
-    title: "Forest Sim",
+    title: "Pinecall",
     tagline: "Survive a low-poly forest through the seasons: gather, craft tools, hunt, build shelters and smelt iron.",
     status: "prototype",
     url: "https://lmnop.games/forest-sim/",
     image: "assets/games/forestsim.jpg",
+    wordmark: "assets/games/pinecall-wordmark.png",
     color: "#5aa469",
     tags: ["Survival", "Crafting", "3D", "Desktop"],
   },

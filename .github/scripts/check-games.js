@@ -48,6 +48,11 @@ games.forEach((g, i) => {
     if (!ok) problems.push(`${name} has image "${g.image}"; use a file in assets/games/, like "assets/games/name.jpg".`);
     else if (!fs.existsSync(path.join(root, g.image))) problems.push(`${name} uses ${g.image}, but that file isn't in the repo.`);
   }
+  if (g.wordmark !== undefined) {
+    const ok = typeof g.wordmark === "string" && /^assets\/games\/[A-Za-z0-9._-]+\.(png|webp|svg)$/.test(g.wordmark);
+    if (!ok) problems.push(`${name} has wordmark "${g.wordmark}"; use a see-through PNG in assets/games/, like "assets/games/name-wordmark.png".`);
+    else if (!fs.existsSync(path.join(root, g.wordmark))) problems.push(`${name} uses ${g.wordmark}, but that file isn't in the repo.`);
+  }
   if (g.color !== undefined && !/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(String(g.color))) problems.push(`${name} has color "${g.color}"; use a hex color like "#4fb3ff".`);
   if (g.tags !== undefined && !(Array.isArray(g.tags) && g.tags.every(t => typeof t === "string"))) problems.push(`${name} has tags that aren't a list of words, like ["Arcade", "Desktop"].`);
 
