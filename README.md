@@ -93,7 +93,6 @@ One store sells items for every game, at https://lmnop.games/store/ and inside t
 - What's for sale, what each player owns, and the checkout all live in the account backend, in the Pigs Gonna Blow repo (`supabase_store_schema.sql`, the `store-checkout` function). Its README says how to put an item on sale.
 - Each game's items are grouped under its title from `games.js`, matched by the game's `id`. So every game in `games.js` that sells something needs an `id` (lowercase letters, digits and dashes), and its store items use the same one.
 - Item pictures live here, in `assets/store/<game id>/<item id>.png`: a square picture about 256 px, on a transparent background, made from the game's own art. For example, the Pigs Gonna Blow dragons are cropped from the game's own `props.png`.
-- To take an item out of the store, set its row to `active = false` in the backend with a new migration (like `supabase_remove_forest_sim_outfits.sql` in the Pigs Gonna Blow repo), apply it, then delete its picture here.
 - SkyDial keeps its own store and isn't listed here.
 
 ### Add the store to a game
