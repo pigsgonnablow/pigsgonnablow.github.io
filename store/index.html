@@ -40,10 +40,12 @@
   <dialog id="acctDlg" aria-labelledby="acctTitle">
     <div class="dlghead"><h2 id="acctTitle">LMNOP Games account</h2><button class="x" id="acctClose" type="button" aria-label="Close">×</button></div>
     <form id="acctEmailForm" data-pane="email" novalidate>
-      <p>One free account for every LMNOP game. New here? Entering your email creates it. No password: we email you a link and a code. <a href="https://www.pigsgonnablow.com/privacy.html" target="_blank" rel="noopener">Privacy</a></p>
+      <p>One free account for every LMNOP game. New here? Entering your email creates it. No password: we email you a link and a code.</p>
+      <label class="age"><input id="acctAge" type="checkbox" data-min="13">I’m 13 or older</label>
       <div class="google" id="acctGoogleWrap" hidden><div id="acctGoogle"></div><p class="or"><span>or use your email</span></p></div>
       <label>Email <input id="acctEmail" type="email" autocomplete="email" inputmode="email" maxlength="254"></label>
       <button class="btn main" type="submit">Send sign-in email</button>
+      <p class="legal">By signing in you agree to our <a href="https://www.pigsgonnablow.com/terms.html" target="_blank" rel="noopener">Terms</a>. See also our <a href="https://www.pigsgonnablow.com/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
     </form>
     <form id="acctCodeForm" data-pane="code" hidden novalidate>
       <p>Check your email at <b id="acctSentTo"></b>. Tap the link in it, or type the code here.</p>

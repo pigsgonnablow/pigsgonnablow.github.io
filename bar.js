@@ -11,12 +11,14 @@
 // Options, on bar.js's <script> tag:
 //   data-note="…"       an extra line in the sign-in dialog
 //   data-min-age="13"   an "I'm 13 or older" box that must be ticked before signing in (email or Google)
+//   data-terms="https://…"   the page with the terms: the dialog says that signing in agrees to them, and links them
 // and, set before bar.js runs: window.LMNOP_ACCOUNT_CLIENT = the game's own supabase-js client, if it has one, so the
 // page has one sign-in. Everything is built with createElement, so it also runs under Trusted Types.
 (function () {
   const HUB = "https://lmnop.games";
   const script = document.currentScript;
   const note = script && script.dataset.note;
+  const terms = script && /^https:\/\//.test(script.dataset.terms || "") ? script.dataset.terms : "";
   const minAge = script && /^\d{1,2}$/.test(script.dataset.minAge || "") ? script.dataset.minAge : "";
 
   function h(tag, attrs, ...kids) {
@@ -57,7 +59,8 @@
         minAge ? h("label", { class: "age" }, h("input", { id: "acctAge", type: "checkbox", "data-min": minAge }), `I’m ${minAge} or older`) : null,
         h("div", { class: "google", id: "acctGoogleWrap", hidden: true }, h("div", { id: "acctGoogle" }), h("p", { class: "or" }, h("span", {}, "or use your email"))),
         h("label", {}, "Email ", h("input", { id: "acctEmail", type: "email", autocomplete: "email", inputmode: "email", maxlength: "254" })),
-        h("button", { class: "btn main", type: "submit" }, "Send sign-in email")),
+        h("button", { class: "btn main", type: "submit" }, "Send sign-in email"),
+        terms ? h("p", { class: "legal" }, "By signing in you agree to our ", h("a", { href: terms, target: "_blank", rel: "noopener" }, "Terms"), ".") : null),
       h("form", { id: "acctCodeForm", "data-pane": "code", hidden: true, novalidate: true },
         h("p", {}, "Check your email at ", h("b", { id: "acctSentTo" }), ". Tap the link in it, or type the code here."),
         h("label", {}, "Code ", h("input", { id: "acctCode", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "12" })),
