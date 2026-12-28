@@ -256,8 +256,9 @@
   // the page closes) the counts go to the account backend as names and numbers only ({"play_bandwick": 2}), with, per
   // name, whether this browser is using it for the first time today (that's how "people" are counted), and once a day
   // whether it's a phone, tablet or desktop and signed in or not. No account, email, address or page is sent, and the
-  // backend keeps only each day's totals (lmnop_put_use in the Pigs Gonna Blow repo's supabase_lmnop_features.sql;
-  // they show on its stats dashboard's lmnop.games tab). Nothing is counted when the browser asks not to be tracked
+  // backend keeps only each day's totals (the log-use function, in the Pigs Gonna Blow repo; see supabase_use_limits.sql
+  // there: so many a day for each visitor, told apart by a scrambled network address that's gone the next day. The
+  // totals show on its stats dashboard's lmnop.games tab). Nothing is counted when the browser asks not to be tracked
   // (Do Not Track or Global Privacy Control), or on a device where ?nocount=1 was opened (?nocount=0 undoes it).
   const USE_IDS = { acctBtn: "signin", acctOut: "signout" };
   const USE_KEY = "lmnop.use", NOCOUNT_KEY = "lmnop.nocount";
@@ -306,7 +307,7 @@
     const signed = !!(mounted && mounted.signedIn && mounted.signedIn());
     useAt = Date.now();
     try {
-      fetch(SUPABASE_URL + "/rest/v1/rpc/lmnop_put_use", {
+      fetch(SUPABASE_URL + "/functions/v1/log-use", {
         method: "POST", keepalive: true, cache: "no-store", credentials: "omit",
         headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
         body: JSON.stringify({ p_counts: counts, p_new: fresh, p_dev: useDev(), p_acct: signed ? "signed" : "guest" }),
