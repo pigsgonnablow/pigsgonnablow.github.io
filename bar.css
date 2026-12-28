@@ -51,6 +51,7 @@
 #acctDlg.lmnopdlg p { margin: 0 0 14px; color: #b9b4d3; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 #acctDlg.lmnopdlg p a { color: var(--lb-yel); }
 #acctDlg.lmnopdlg p b { color: var(--lb-text); font-weight: 700; word-break: break-all; }
+#acctDlg.lmnopdlg p.legal { margin: 12px 0 0; font-size: 13px; }
 #acctDlg.lmnopdlg p.note { color: var(--lb-text); }
 #acctDlg.lmnopdlg form { margin: 0; }
 #acctDlg.lmnopdlg label { display: block; margin-bottom: 14px; font: 13px/1.5 var(--lb-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--lb-muted); }
