@@ -46,7 +46,8 @@ The **Sign in** button at the top right of the home page signs players in to the
 - `account.js` runs the button and its dialog. `vendor/supabase.js` is the sign-in library, a copy of the one in the Pigs Gonna Blow repo (`js/vendor/supabase.js`). Update both together.
 - A Cloudflare "not a robot" check runs before the email is sent. It loads only when someone opens the dialog, and stays invisible unless Cloudflare wants a tick in a box.
 - A sign-in link only works in the browser that asked for it, so nobody can send a link that signs someone into another account. The code in the same email works on any device.
-- Signing out only signs out this browser.
+- Signing out only signs out this browser. Signed out with the dialog still open, it goes back to the sign-in form, Continue with Google and all.
+- `node --test .github/tests/account.test.js` checks the dialog with a stand-in page (the "Check game list" workflow runs it too).
 - **Continue with Google** uses LMNOP Games' own Google sign-in app, so Google's screen says LMNOP Games and never SkyDial. Its Web client ID is `GOOGLE_CLIENT_ID` at the top of `account.js` (Google Cloud project `lmnop-games`); leave it empty to hide the button. That app's Web client ID must also be in Supabase (Authentication > Sign In / Providers > Google > Client IDs), after the one already there, and its authorized JavaScript origins must include `https://lmnop.games` and every other site that shows the bar (see below). Signing in with Google gives the same account as signing in by email with that Gmail address.
 - Games under `lmnop.games/` share the sign-in automatically: a game that loads the same library with the same project address and key sees the player as signed in.
 
