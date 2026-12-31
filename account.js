@@ -107,8 +107,8 @@
     document.head.append(s);
   }));
 
-  // Google's button, loaded when the dialog first opens (so Google never sees anyone who doesn't sign in). Google signs
-  // the player in and hands back an ID token; Supabase checks it and signs in to the account with that email, the same
+  // Google's button, loaded when the dialog first shows someone the sign-in form (so Google never sees anyone who doesn't
+  // sign in). Google signs the player in and hands back an ID token; Supabase checks it and signs in to the account with that email, the same
   // account an email sign-in gives. A fresh nonce per try stops a token from one try being replayed.
   let google = null;
   const hex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
@@ -123,13 +123,14 @@
     s.onerror = () => { s.remove(); google = null; res(false); };
     document.head.append(s);
   }));
-  let nonce = null;
+  let nonce = null, googleWidth = 280;
   async function setUpGoogle() {
     nonce = await googleNonce();
     window.google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, nonce: nonce.hashed, callback: onGoogle, context: "signin", ux_mode: "popup", itp_support: true });
     const el = $("acctGoogle");
     $("acctGoogleWrap").hidden = false; // shown first, so the button can be sized to the form's width
-    window.google.accounts.id.renderButton(el, { type: "standard", theme: "filled_black", size: "large", text: "continue_with", shape: "rectangular", logo_alignment: "center", width: Math.max(200, Math.min(400, el.clientWidth || 280)) });
+    if (el.clientWidth) googleWidth = el.clientWidth; // (signed in, the form's hidden and has none: as wide as last time)
+    window.google.accounts.id.renderButton(el, { type: "standard", theme: "filled_black", size: "large", text: "continue_with", shape: "rectangular", logo_alignment: "center", width: Math.max(200, Math.min(400, googleWidth)) });
   }
   async function onGoogle(resp) {
     if (!sb) return say("Sign-in is unavailable right now.", true);
@@ -172,10 +173,14 @@
   }
   setInterval(() => { if (dlg.open && step === "code" && !session) draw(); }, 1000);
 
+  // What the sign-in form needs, wherever it comes from: the dialog opened signed out, or signed out of while it's open (here or
+  // in another tab). Each loads once, or tries again if it couldn't last time.
+  function waysIn() { if (dlg.open && !session) { loadCaptcha(); if (GOOGLE_CLIENT_ID) loadGoogle(); } }
+  function openDlg() { if (!dlg.open) { draw(); dlg.showModal(); } waysIn(); }
   btn.addEventListener("click", () => {
     if (unavailable) return;
-    if (!session) { loadCaptcha(); if (GOOGLE_CLIENT_ID) loadGoogle(); }
-    if (!dlg.open) { if (!session && !msgErr) msg = ""; draw(); dlg.showModal(); }
+    if (!dlg.open && !session && !msgErr) msg = "";
+    openDlg();
   });
   $("acctClose").addEventListener("click", () => dlg.close());
   dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); }); // a tap on the backdrop
@@ -227,8 +232,13 @@
   // Signs out this browser only. Supabase's default ('global') would also sign the player out of every other device.
   $("acctOut").addEventListener("click", async () => {
     busy = true; draw();
-    try { if (sb) await sb.auth.signOut({ scope: "local" }); } catch (e) { console.error("[account] signOut:", e); }
-    session = null; busy = false; step = "email"; say("");
+    let err = null;
+    try { if (sb) err = (await sb.auth.signOut({ scope: "local" })).error; } catch (e) { err = e; }
+    busy = false;
+    if (err) console.error("[account] signOut:", err);
+    // (The sign-in library says it's gone, below, even if the service couldn't be told. If it didn't, he's signed in still.)
+    if (err && session) return say("Couldn’t sign out just now. Check your connection and try again.", true);
+    session = null; step = "email"; say(""); waysIn();
   });
 
   draw();
@@ -241,12 +251,13 @@
     session = s || null;
     if (session) { try { localStorage.removeItem(LINK_WAIT); } catch (e) {} }
     if (ready) draw();
+    waysIn();
   });
   (async () => {
     try { const { data, error } = await sb.auth.getSession(); if (error) console.error("[account] getSession:", error.message); session = (data && data.session) || null; }
     catch (e) { console.error("[account] init:", e); session = null; }
     ready = true; tidy(); draw();
-    if (hashMsg && !session) { say(hashMsg, true); dlg.showModal(); }
+    if (hashMsg && !session) { say(hashMsg, true); openDlg(); }
   })();
   return mounted;
   }
